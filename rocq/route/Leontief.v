@@ -1,8 +1,8 @@
 From Stdlib Require Import ZArith.
 From Stdlib Require Import Lia.
 From Stdlib Require Import List.
-From DeFiProofs Require Import ConstantProduct.
-From DeFiProofs Require Import Split.
+From DeFiProofs Require Import curve.ConstantProduct.
+From DeFiProofs Require Import route.Split.
 
 Open Scope Z_scope.
 

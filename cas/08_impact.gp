@@ -1,5 +1,5 @@
 \\ 08_impact.gp
-\\ Integer witnesses for DeFiProofs.Impact.
+\\ Integer witnesses for DeFiProofs.route.Impact.
 \\ Theorems: impact_ceiling_iff, impact_ceiling_input,
 \\ impact_ceiling_output, impact_output_under_ceiling.
 

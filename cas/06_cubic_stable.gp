@@ -1,5 +1,5 @@
 \\ 06_cubic_stable.gp
-\\ Integer witnesses for DeFiProofs.CubicStable.
+\\ Integer witnesses for DeFiProofs.curve.CubicStable.
 \\ cubic_inv(a,b) = a^3*b + a*b^3.
 \\ Theorems: cubic_inv_factored, cubic_inv_increasing_a,
 \\ cubic_preserving_shrinks.

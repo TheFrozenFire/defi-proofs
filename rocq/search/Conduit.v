@@ -1,7 +1,7 @@
 From Stdlib Require Import ZArith.
 From Stdlib Require Import Lia.
 From Stdlib Require Import List.
-From DeFiProofs Require Import ConstantProduct.
+From DeFiProofs Require Import curve.ConstantProduct.
 
 Open Scope Z_scope.
 

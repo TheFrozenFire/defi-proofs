@@ -2,17 +2,17 @@
 -R ../../rocq-proofs RocqProofs
 -arg -native-compiler -arg no
 
-ConstantProduct.v
-WeightedPool.v
-StableSwap.v
-CubicStable.v
-Concentrated.v
-Depletion.v
-Impact.v
-MultiHop.v
-Split.v
-Leontief.v
-MultiTick.v
-Bisect.v
-Conduit.v
-Ranking.v
+curve/ConstantProduct.v
+curve/WeightedPool.v
+curve/StableSwap.v
+curve/CubicStable.v
+curve/Concentrated.v
+route/Depletion.v
+route/Impact.v
+route/MultiHop.v
+route/Split.v
+route/Leontief.v
+curve/MultiTick.v
+search/Bisect.v
+search/Conduit.v
+search/Ranking.v

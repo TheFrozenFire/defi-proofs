@@ -1,5 +1,5 @@
 \\ 14_ranking.gp
-\\ Integer witnesses for DeFiProofs.Ranking.
+\\ Integer witnesses for DeFiProofs.search.Ranking.
 \\ Theorems: capacity_efficiency_diverge, multileg_beats_direct,
 \\ candidate_order_irrelevant, dropping_a_better_candidate_loses.
 

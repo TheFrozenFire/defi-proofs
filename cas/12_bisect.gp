@@ -1,5 +1,5 @@
 \\ 12_bisect.gp
-\\ Integer witnesses for DeFiProofs.Bisect.
+\\ Integer witnesses for DeFiProofs.search.Bisect.
 \\ Theorems: cp_backward_monotone, basket_backward_monotone,
 \\ threshold_exists, bisection_shrinks_the_bracket, joint_threshold_is_min.
 

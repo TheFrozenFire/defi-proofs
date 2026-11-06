@@ -1,5 +1,5 @@
 \\ 11_multitick.gp
-\\ Integer witnesses for DeFiProofs.MultiTick.
+\\ Integer witnesses for DeFiProofs.curve.MultiTick.
 \\ Theorems: kink_second_tick_under_tangent,
 \\ kink_bound_fails_when_slope_rises.
 \\ cp_num = y*k*e, cp_den = x + k*e.

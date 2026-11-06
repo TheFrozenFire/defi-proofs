@@ -10,9 +10,11 @@ these before adding a definition, a proof, or a witness.
   that a second development needs belongs in the shared library
   (`-R ../../rocq-proofs RocqProofs`). Prefer a focused file over
   growing an unrelated one.
-- **DeFi-specific model + proofs → `rocq/`.** Logical path
-  `DeFiProofs`. Instantiate the library. Do not re-derive it. Write
-  the proof against the formula modeled here.
+- **DeFi-specific model + proofs → `rocq/<domain>/`.** Logical path
+  `DeFiProofs.<domain>`. Domains are `curve` (one pool), `route`
+  (composition, cost, and the mint), and `search` (backward bisection,
+  conduits, and candidate ranking). Instantiate the library. Do not
+  re-derive it. Write the proof against the formula modeled here.
 - **Numerical witnesses → `cas/NN_<topic>.gp`.** One concern per file,
   numbered. Gate them with the harness `tooling/cas-gate.sh`.
 - This is a **dedicated theory repo**. Work lives at the repo root

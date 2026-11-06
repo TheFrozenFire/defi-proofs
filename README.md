@@ -36,22 +36,34 @@ bash rocq/print-assumptions.sh     # diff Print Assumptions against the baseline
 
 `run-check.sh` regenerates nothing: coverage runs with `CHECK=1` and fails if the committed map drifted. The section comments in `rocq/` are the table of contents. [`generated/COVERAGE.md`](generated/COVERAGE.md) is that map. [`generated/NAMED_SKIPS.md`](generated/NAMED_SKIPS.md) lists the one open claim.
 
+## Domains
+
+Proofs are grouped under `rocq/` by the object they talk about. The logical path is `DeFiProofs.<domain>`.
+
+| Domain | Object |
+|---|---|
+| `curve/` | One pool: its invariant, its quote, and a tick of a concentrated pool |
+| `route/` | Composition and cost: depletion, impact, hops, and the mint across legs |
+| `search/` | Backward basket search: bisection on the count, conduits, and candidate ranking |
+
+`curve/MultiTick.v` is compiled after `route/Split.v` because the tangent bound uses that file's cancellation lemma.
+
 ## Crosswalk
 
 | Claim | Rocq | CAS |
 |---|---|---|
-| Constant-product shape, monotonicity, concavity, bound, spot gap, accrued fee | `ConstantProduct.v` | `cas/01_constant_product.gp` |
-| Weighted monomial, equal-exponent collapse, preserving trades shrink the output reserve, marginal price falls as the input reserve grows | `WeightedPool.v` | `cas/02_weighted_pool.gp` |
-| Stable peg, zero-amplification collapse to a product, product-preserving trade | `StableSwap.v` | `cas/03_stableswap.gp` |
+| Constant-product shape, monotonicity, concavity, bound, spot gap, accrued fee | `curve/ConstantProduct.v` | `cas/01_constant_product.gp` |
+| Weighted monomial, equal-exponent collapse, preserving trades shrink the output reserve, marginal price falls as the input reserve grows | `curve/WeightedPool.v` | `cas/02_weighted_pool.gp` |
+| Stable peg, zero-amplification collapse to a product, product-preserving trade | `curve/StableSwap.v` | `cas/03_stableswap.gp` |
 | Positive amplification beats constant product on a balanced pool | `stable_dominates_cp_open_named` (unproved) | `cas/03_stableswap.gp` samples the quadratic root |
-| Cubic invariant `a^3 b + a b^3` factors, grows in each reserve, and a preserving trade shrinks the other | `CubicStable.v` | `cas/06_cubic_stable.gp` |
-| One tick is constant product; a fractional reserve scale is bounded by the deep quote | `Concentrated.v` | `cas/04_concentrated.gp` |
-| Buying a fixed output takes more input as the input reserve grows or the output reserve shrinks | `Depletion.v` | `cas/07_depletion.gp` |
-| An impact ceiling `n/m` is the cleared input bound, and the output fraction stays under that ceiling | `Impact.v` | `cas/08_impact.gp` |
-| A monotone subadditive outer quote preserves subadditivity; two constant-product hops do | `MultiHop.v` | `cas/09_multihop.gp` |
-| Split ratio is monotone, so a ratio match is unique; that match caps the Leontief mint | `Split.v` | `cas/05_split.gp` |
-| With any number of legs, the tight split of one budget maximizes the mint; with several input caps the mint is their minimum | `Leontief.v` | `cas/10_leontief.gp` |
-| Across a tick boundary, input on the next tick pays no more than the previous tick's ending tangent when the opening spot is no steeper | `MultiTick.v` | `cas/11_multitick.gp` |
-| Backward required input rises with the basket count; bisection keeps the feasible bracket and two budgets bind at the smaller threshold | `Bisect.v` | `cas/12_bisect.gp` |
-| A pair conduit's best quote dominates every candidate, and splitting across two copies of one curve beats either copy alone | `Conduit.v` | `cas/13_conduit.gp` |
-| Capacity and efficiency rank pools differently; a two-hop path can beat the direct market; the best candidate depends on the set, not the order | `Ranking.v` | `cas/14_ranking.gp` |
+| Cubic invariant `a^3 b + a b^3` factors, grows in each reserve, and a preserving trade shrinks the other | `curve/CubicStable.v` | `cas/06_cubic_stable.gp` |
+| One tick is constant product; a fractional reserve scale is bounded by the deep quote | `curve/Concentrated.v` | `cas/04_concentrated.gp` |
+| Across a tick boundary, input on the next tick pays no more than the previous tick's ending tangent when the opening spot is no steeper | `curve/MultiTick.v` | `cas/11_multitick.gp` |
+| Buying a fixed output takes more input as the input reserve grows or the output reserve shrinks | `route/Depletion.v` | `cas/07_depletion.gp` |
+| An impact ceiling `n/m` is the cleared input bound, and the output fraction stays under that ceiling | `route/Impact.v` | `cas/08_impact.gp` |
+| A monotone subadditive outer quote preserves subadditivity; two constant-product hops do | `route/MultiHop.v` | `cas/09_multihop.gp` |
+| Split ratio is monotone, so a ratio match is unique; that match caps the Leontief mint | `route/Split.v` | `cas/05_split.gp` |
+| With any number of legs, the tight split of one budget maximizes the mint; with several input caps the mint is their minimum | `route/Leontief.v` | `cas/10_leontief.gp` |
+| Backward required input rises with the basket count; bisection keeps the feasible bracket and two budgets bind at the smaller threshold | `search/Bisect.v` | `cas/12_bisect.gp` |
+| A pair conduit's best quote dominates every candidate, and splitting across two copies of one curve beats either copy alone | `search/Conduit.v` | `cas/13_conduit.gp` |
+| Capacity and efficiency rank pools differently; a two-hop path can beat the direct market; the best candidate depends on the set, not the order | `search/Ranking.v` | `cas/14_ranking.gp` |

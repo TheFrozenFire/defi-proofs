@@ -1,5 +1,5 @@
 \\ 02_weighted_pool.gp
-\\ Integer witnesses for DeFiProofs.WeightedPool.
+\\ Integer witnesses for DeFiProofs.curve.WeightedPool.
 \\ weight_inv(a,b,x,y) = x^a * y^b.
 \\ Theorems: equal_exponents_collapse, unit_weights_are_product,
 \\ preserving_output_unique, preserving_output_shrinks,

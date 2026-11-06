@@ -1,5 +1,5 @@
 \\ 09_multihop.gp
-\\ Integer witnesses for DeFiProofs.MultiHop.
+\\ Integer witnesses for DeFiProofs.route.MultiHop.
 \\ hop_num = y2*k2*y1*k1*dx
 \\ hop_den = x2*(x1 + k1*dx) + k2*y1*k1*dx
 \\ Theorems: two_hop_subadditive. The gap factors as

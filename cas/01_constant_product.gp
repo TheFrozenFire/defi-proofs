@@ -1,5 +1,5 @@
 \\ 01_constant_product.gp
-\\ Integer witnesses for DeFiProofs.ConstantProduct.
+\\ Integer witnesses for DeFiProofs.curve.ConstantProduct.
 \\ Definitions: cp_num = y*k*dx, cp_den = x + k*dx.
 \\ Theorems: cp_zero_input, cp_den_pos, cp_bounded, cp_monotone,
 \\ cp_strict_monotone, cp_invariant, cp_inverse_round_trip,

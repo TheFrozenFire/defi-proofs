@@ -1,5 +1,5 @@
 \\ 10_leontief.gp
-\\ Integer witnesses for DeFiProofs.Leontief.
+\\ Integer witnesses for DeFiProofs.route.Leontief.
 \\ Theorems: list_min bounds, past_the_min_breaks_a_cap,
 \\ nleg_balance_maximizes.
 \\ A tight leg has y = x/(k*dx) + 1, so Q = 1 at r = 1.

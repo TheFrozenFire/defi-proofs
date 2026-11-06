@@ -1,5 +1,5 @@
 \\ 13_conduit.gp
-\\ Integer witnesses for DeFiProofs.Conduit.
+\\ Integer witnesses for DeFiProofs.search.Conduit.
 \\ Theorems: best_quote_dominates, corner_split_is_first_leg,
 \\ parallel_copies_dominate, parallel_split_beats_corner.
 

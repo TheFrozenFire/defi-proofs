@@ -1,5 +1,5 @@
 \\ 03_stableswap.gp
-\\ Integer witnesses for DeFiProofs.StableSwap.
+\\ Integer witnesses for DeFiProofs.curve.StableSwap.
 \\ Cleared two-coin invariant:
 \\   lhs = 16*A*x*y*(x+y) + 4*D*x*y
 \\   rhs = 16*A*D*x*y + D^3

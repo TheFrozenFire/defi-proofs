@@ -1,5 +1,5 @@
 \\ 04_concentrated.gp
-\\ Integer witnesses for DeFiProofs.Concentrated.
+\\ Integer witnesses for DeFiProofs.curve.Concentrated.
 \\ One tick is the constant-product quote. A scale n/m of the reserves,
 \\ with 0 <= n <= m, pays at most the deep quote and at least n/m of it.
 \\ Theorems: tick_is_constant_product, tick_subadditive,

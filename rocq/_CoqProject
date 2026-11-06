@@ -5,5 +5,11 @@
 ConstantProduct.v
 WeightedPool.v
 StableSwap.v
+CubicStable.v
 Concentrated.v
+Depletion.v
+Impact.v
+MultiHop.v
 Split.v
+Leontief.v
+MultiTick.v

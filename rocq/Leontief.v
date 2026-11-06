@@ -1,0 +1,244 @@
+From Stdlib Require Import ZArith.
+From Stdlib Require Import Lia.
+From Stdlib Require Import List.
+From DeFiProofs Require Import ConstantProduct.
+From DeFiProofs Require Import Split.
+
+Open Scope Z_scope.
+
+Set Default Proof Using "Type".
+
+(** * Leontief Mint
+
+    [Q] baskets are feasible when every leg supports them. With one
+    budget split across any number of constant-product legs, the split
+    that makes every leg tight maximizes [Q]. With several independent
+    input caps, the same [Q] is their minimum. *)
+
+Fixpoint sumZ (xs : list Z) : Z :=
+  match xs with
+  | nil => 0
+  | z :: rest => z + sumZ rest
+  end.
+
+Fixpoint list_min (xs : list Z) : Z :=
+  match xs with
+  | nil => 0
+  | z :: rest =>
+      match rest with
+      | nil => z
+      | _ => Z.min z (list_min rest)
+      end
+  end.
+
+(** A nonnegative vector that sums to no more than another has some
+    component at most as large. Otherwise every component would be
+    strictly larger and the sums could not match. *)
+Lemma exists_component_le :
+  forall s star,
+  length s = length star ->
+  sumZ s <= sumZ star ->
+  (forall z, In z s -> 0 <= z) ->
+  (forall z, In z star -> 0 <= z) ->
+  s <> nil ->
+  exists n, (n < length s)%nat /\ nth n s 0 <= nth n star 0.
+Proof.
+  induction s as [| a s IHs]; intros star Hlen Hsum Hs Hstar Hnil.
+  - congruence.
+  - destruct star as [| b star'].
+    + simpl in Hlen. lia.
+    + destruct (Z.le_gt_cases a b) as [Hab | Hab].
+      * exists O. split. simpl. lia. simpl. exact Hab.
+      * assert (Hsnil : s <> nil).
+        { intro Hs0. subst s. simpl in Hlen, Hsum.
+          destruct star' as [| c star'']; simpl in Hlen, Hsum; lia. }
+        assert (Hlen' : length s = length star').
+        { simpl in Hlen. lia. }
+        assert (Hsum' : sumZ s <= sumZ star').
+        { simpl in Hsum. lia. }
+        assert (Hs' : forall z, In z s -> 0 <= z).
+        { intros z Hin. apply Hs. simpl. right. exact Hin. }
+        assert (Hstar' : forall z, In z star' -> 0 <= z).
+        { intros z Hin. apply Hstar. simpl. right. exact Hin. }
+        destruct (IHs star' Hlen' Hsum' Hs' Hstar' Hsnil) as [n [Hn Hle]].
+        exists (S n). split. simpl. lia. simpl. exact Hle.
+Qed.
+
+Lemma Forall_nth :
+  forall (A : Type) (P : A -> Prop) (xs : list A) (n : nat) (d : A),
+  Forall P xs -> (n < length xs)%nat -> P (nth n xs d).
+Proof.
+  intros A P xs n d HP Hn.
+  revert n Hn.
+  induction HP as [| x xs' Hx HPs IH]; intros n Hn.
+  - simpl in Hn. lia.
+  - destruct n as [| n'].
+    + simpl. exact Hx.
+    + simpl. apply IH. simpl in Hn. lia.
+Qed.
+
+Lemma Forall2_nth :
+  forall (A B : Type) (P : A -> B -> Prop) xs ys n da db,
+  Forall2 P xs ys ->
+  (n < length xs)%nat ->
+  P (nth n xs da) (nth n ys db).
+Proof.
+  intros A B P xs ys n da db HP.
+  revert n.
+  induction HP as [| x y xs' ys' Hxy HPs IH]; intros n Hn.
+  - simpl in Hn. lia.
+  - destruct n as [| n'].
+    + simpl. exact Hxy.
+    + simpl. apply IH. simpl in Hn. lia.
+Qed.
+
+(** ** Several input caps *)
+
+Lemma list_min_in :
+  forall xs, xs <> nil -> In (list_min xs) xs.
+Proof.
+  induction xs as [| x xs IH]; intros Hnil.
+  - congruence.
+  - destruct xs as [| y ys].
+    + simpl. left. reflexivity.
+    + assert (Emin : list_min (x :: y :: ys) = Z.min x (list_min (y :: ys)))
+        by reflexivity.
+      rewrite Emin.
+      destruct (Z.min_dec x (list_min (y :: ys))) as [E | E].
+      * rewrite E. left. reflexivity.
+      * rewrite E. right. apply IH. discriminate.
+Qed.
+
+Lemma list_min_le_in :
+  forall xs c, In c xs -> list_min xs <= c.
+Proof.
+  induction xs as [| x xs IH]; intros c Hin.
+  - simpl in Hin. contradiction.
+  - destruct xs as [| y ys].
+    + simpl. destruct Hin as [Heq | Hno]. subst. lia. contradiction.
+    + simpl in Hin. destruct Hin as [Heq | Hin].
+      * subst. simpl. apply Z.le_min_l.
+      * simpl. apply Z.le_trans with (m := list_min (y :: ys)).
+        -- apply Z.le_min_r.
+        -- apply IH. exact Hin.
+Qed.
+
+Theorem le_every_cap :
+  forall Q caps,
+  caps <> nil ->
+  (forall c, In c caps -> Q <= c) ->
+  Q <= list_min caps.
+Proof.
+  intros Q caps Hnil Hcaps.
+  apply Hcaps. apply list_min_in. exact Hnil.
+Qed.
+
+Theorem past_the_min_breaks_a_cap :
+  forall caps Q,
+  caps <> nil ->
+  list_min caps < Q ->
+  exists c, In c caps /\ c < Q.
+Proof.
+  intros caps Q Hnil Hlt.
+  exists (list_min caps). split.
+  - apply list_min_in. exact Hnil.
+  - exact Hlt.
+Qed.
+
+(** A larger mint needs at least as much of a monotone input. *)
+Theorem need_downward_closed :
+  forall (need : Z -> Z) budget Q Q',
+  (forall a b, 0 <= a -> a <= b -> need a <= need b) ->
+  0 <= Q' -> Q' <= Q ->
+  need Q <= budget ->
+  need Q' <= budget.
+Proof.
+  intros need budget Q Q' Hmono HQ' Hle Hfeas.
+  assert (Hneed : need Q' <= need Q) by (apply Hmono; lia).
+  lia.
+Qed.
+
+(** ** One budget, any number of legs *)
+
+Record Pool := mkPool {
+  pool_x : Z;
+  pool_y : Z;
+  pool_k : Z;
+  pool_r : Z
+}.
+
+(** Every leg tight at [dxstar] for the same [Q], and the two input
+    vectors sum to the same budget. Then no larger cleared mint is
+    supported at [dxs]: some leg received no more input than at the
+    balance point, and that leg is already tight there. *)
+Theorem nleg_balance_maximizes :
+  forall (pools : list Pool) (dxs dxstar : list Z) (Q Q' : Z),
+  length pools = length dxs ->
+  length dxs = length dxstar ->
+  sumZ dxs = sumZ dxstar ->
+  dxs <> nil ->
+  Forall (fun d => 0 <= d) dxs ->
+  Forall (fun d => 0 <= d) dxstar ->
+  Forall (fun p => 0 <= pool_x p /\ 0 <= pool_y p /\ 0 <= pool_k p /\ 0 < pool_r p) pools ->
+  Forall2 (fun p dx =>
+    0 < cp_den (pool_x p) (pool_k p) dx /\
+    Q * pool_r p * cp_den (pool_x p) (pool_k p) dx
+      = cp_num (pool_y p) (pool_k p) dx) pools dxstar ->
+  Forall2 (fun p dx =>
+    0 < cp_den (pool_x p) (pool_k p) dx /\
+    Q' * pool_r p * cp_den (pool_x p) (pool_k p) dx
+      <= cp_num (pool_y p) (pool_k p) dx) pools dxs ->
+  Q' <= Q.
+Proof.
+  intros pools dxs dxstar Q Q' HlenP Hlen Hsum Hnil Hdxs Hdxstar Hpools Htight Hsup.
+  assert (Hs_in : forall z, In z dxs -> 0 <= z).
+  { intros z Hin. rewrite Forall_forall in Hdxs. apply Hdxs. exact Hin. }
+  assert (Hstar_in : forall z, In z dxstar -> 0 <= z).
+  { intros z Hin. rewrite Forall_forall in Hdxstar. apply Hdxstar. exact Hin. }
+  destruct (exists_component_le dxs dxstar Hlen (Z.eq_le_incl _ _ Hsum) Hs_in Hstar_in Hnil)
+    as [n [Hn Hcmp]].
+  assert (Hlen_star : (n < length dxstar)%nat) by lia.
+  assert (Hlen_pool : (n < length pools)%nat) by lia.
+  set (p := nth n pools (mkPool 0 0 0 1)).
+  set (dx := nth n dxs 0).
+  set (dxS := nth n dxstar 0).
+  assert (Hp : 0 <= pool_x p /\ 0 <= pool_y p /\ 0 <= pool_k p /\ 0 < pool_r p).
+  { apply Forall_nth with (n := n) (d := mkPool 0 0 0 1). exact Hpools. exact Hlen_pool. }
+  assert (Hdx_nn : 0 <= dx).
+  { unfold dx. apply Forall_nth with (n := n) (d := 0). exact Hdxs. exact Hn. }
+  assert (HdxS_nn : 0 <= dxS).
+  { unfold dxS. apply Forall_nth with (n := n) (d := 0). exact Hdxstar. exact Hlen_star. }
+  assert (Hsup_n :
+    0 < cp_den (pool_x p) (pool_k p) dx /\
+    Q' * pool_r p * cp_den (pool_x p) (pool_k p) dx
+      <= cp_num (pool_y p) (pool_k p) dx).
+  { apply Forall2_nth with (n := n) (da := mkPool 0 0 0 1) (db := 0).
+    exact Hsup. exact Hlen_pool. }
+  assert (Htight_n :
+    0 < cp_den (pool_x p) (pool_k p) dxS /\
+    Q * pool_r p * cp_den (pool_x p) (pool_k p) dxS
+      = cp_num (pool_y p) (pool_k p) dxS).
+  { apply Forall2_nth with (n := n) (da := mkPool 0 0 0 1) (db := 0).
+    exact Htight. exact Hlen_pool. }
+  assert (Hleg :
+    Q' * pool_r p * cp_den (pool_x p) (pool_k p) dxS
+      <= cp_num (pool_y p) (pool_k p) dxS).
+  { apply leontief_leg_monotone with (dx1 := dx).
+    - lia.
+    - lia.
+    - lia.
+    - exact Hdx_nn.
+    - exact Hcmp.
+    - lia.
+    - lia.
+    - lia. }
+  assert (Hfact : 0 < pool_r p * cp_den (pool_x p) (pool_k p) dxS).
+  { apply Z.mul_pos_pos. lia. lia. }
+  apply le_cancel_pos_r with (c := pool_r p * cp_den (pool_x p) (pool_k p) dxS).
+  - exact Hfact.
+  - replace (Q' * (pool_r p * cp_den (pool_x p) (pool_k p) dxS))
+      with (Q' * pool_r p * cp_den (pool_x p) (pool_k p) dxS) by ring.
+    replace (Q * (pool_r p * cp_den (pool_x p) (pool_k p) dxS))
+      with (Q * pool_r p * cp_den (pool_x p) (pool_k p) dxS) by ring.
+    rewrite (proj2 Htight_n). exact Hleg.
+Qed.

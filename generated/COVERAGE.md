@@ -47,6 +47,74 @@ in the Rocq tree.  Do not edit by hand.
 | Theorem | `fee_shortfall_factors` | 273 |
 | Theorem | `fee_round_trip_exact` | 280 |
 
+## `CubicStable.v`
+
+- L8: Cubic Stable Invariant
+
+| Kind | Name | Line |
+|---|---|---:|
+| Theorem | `cubic_inv_factored` | 21 |
+| Lemma | `cubic_quad_nonneg` | 27 |
+| Theorem | `cubic_inv_increasing_a` | 47 |
+| Theorem | `cubic_preserving_shrinks` | 71 |
+
+## `Depletion.v`
+
+- L8: Depletion
+
+| Kind | Name | Line |
+|---|---|---:|
+| Theorem | `depletion_input_reserve` | 15 |
+| Theorem | `depletion_output_reserve` | 33 |
+| Theorem | `depletion_combined` | 48 |
+
+## `Impact.v`
+
+- L9: Impact Ceiling
+
+| Kind | Name | Line |
+|---|---|---:|
+| Theorem | `impact_ceiling_iff` | 25 |
+| Theorem | `impact_ceiling_input` | 32 |
+| Theorem | `impact_ceiling_output` | 44 |
+| Theorem | `impact_output_under_ceiling` | 58 |
+
+## `Leontief.v`
+
+- L11: Leontief Mint
+  - L95: Several input caps
+  - L161: One budget, any number of legs
+
+| Kind | Name | Line |
+|---|---|---:|
+| Lemma | `exists_component_le` | 37 |
+| Lemma | `Forall_nth` | 67 |
+| Lemma | `Forall2_nth` | 80 |
+| Lemma | `list_min_in` | 97 |
+| Lemma | `list_min_le_in` | 112 |
+| Theorem | `le_every_cap` | 126 |
+| Theorem | `past_the_min_breaks_a_cap` | 136 |
+| Theorem | `need_downward_closed` | 149 |
+| Theorem | `nleg_balance_maximizes` | 174 |
+
+## `MultiHop.v`
+
+- L9: Multi-Hop
+
+| Kind | Name | Line |
+|---|---|---:|
+| Theorem | `compose_subadditive` | 15 |
+| Theorem | `two_hop_subadditive` | 41 |
+
+## `MultiTick.v`
+
+- L10: Across a Tick Boundary
+
+| Kind | Name | Line |
+|---|---|---:|
+| Theorem | `kink_second_tick_under_tangent` | 22 |
+| Theorem | `kink_bound_fails_when_slope_rises` | 70 |
+
 ## `Split.v`
 
 - L9: Budget Split
@@ -80,6 +148,7 @@ in the Rocq tree.  Do not edit by hand.
 - L8: Weighted Pool
   - L18: Equal exponents
   - L44: Trades along the invariant
+  - L87: Marginal price
 
 | Kind | Name | Line |
 |---|---|---:|
@@ -87,5 +156,6 @@ in the Rocq tree.  Do not edit by hand.
 | Theorem | `unit_weights_are_product` | 37 |
 | Theorem | `preserving_output_unique` | 47 |
 | Theorem | `preserving_output_shrinks` | 64 |
+| Theorem | `weight_marginal_falls` | 97 |
 
-_37 theorems/lemmas/corollaries/examples across 5 files._
+_62 theorems/lemmas/corollaries/examples across 11 files._

@@ -2,7 +2,8 @@
 \\ Integer witnesses for DeFiProofs.WeightedPool.
 \\ weight_inv(a,b,x,y) = x^a * y^b.
 \\ Theorems: equal_exponents_collapse, unit_weights_are_product,
-\\ preserving_output_unique, preserving_output_shrinks.
+\\ preserving_output_unique, preserving_output_shrinks,
+\\ weight_marginal_falls.
 
 ok = 0; fail = 0;
 check(cond, name) = if(cond, ok++; printf("  ok  %s\n", name), fail++; printf(" FAIL %s\n", name));
@@ -46,6 +47,18 @@ for(a=1, 3, for(b=1, 3, for(t=2, 3, for(x=1, 3, for(u=1, 3, \
   if(w(a,b,x,y) != w(a,b,xp,yp) || yp >= y, bad++) \
 )))));
 check(bad == 0 && built > 0, "constructed preserving trades shrink y");
+
+\\ Marginal: y2^b * D2^a * D1^(2a+b) <= y1^b * D1^a * D2^(2a+b)
+\\ whenever the monomials match and 0 <= D1 <= D2.
+bad = 0; hits = 0;
+for(a=0, 3, for(b=0, 3, for(D1=0, 4, for(D2=D1, 4, for(y1=0, 4, for(y2=0, 4, \
+  if(D1^a * y1^b == D2^a * y2^b, \
+    hits++; \
+    e = 2*a + b; \
+    if(y2^b * D2^a * D1^e > y1^b * D1^a * D2^e, bad++)) \
+))))));
+check(bad == 0 && hits > 0, "weight_marginal_falls");
+printf("     [sample] matched marginal pairs = %d\n", hits);
 
 printf("%d ok, %d fail\n", ok, fail);
 if(fail, print("02_weighted_pool: FAILURES present"), print("02_weighted_pool: all probes OK"));

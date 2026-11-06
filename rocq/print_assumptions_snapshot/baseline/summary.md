@@ -1,8 +1,8 @@
 # Print Assumptions snapshot — DeFiProofs
 
-**Headline:** all 37 named results are **Closed under the global context** — **0 load-bearing axioms** across the whole corpus.
+**Headline:** all 62 named results are **Closed under the global context** — **0 load-bearing axioms** across the whole corpus.
 
-Captured for 37 results across 5 files.
+Captured for 62 results across 11 files.
 
 Counts:
 
@@ -42,6 +42,60 @@ Counts:
 | `fee_shortfall_factors` | 273 | 0 | 0 | OK |
 | `fee_round_trip_exact` | 280 | 0 | 0 | OK |
 
+## CubicStable.v
+
+| Theorem | Line | total | load-bearing | status |
+|---|---:|---:|---:|---|
+| `cubic_inv_factored` | 21 | 0 | 0 | OK |
+| `cubic_quad_nonneg` | 27 | 0 | 0 | OK |
+| `cubic_inv_increasing_a` | 47 | 0 | 0 | OK |
+| `cubic_preserving_shrinks` | 71 | 0 | 0 | OK |
+
+## Depletion.v
+
+| Theorem | Line | total | load-bearing | status |
+|---|---:|---:|---:|---|
+| `depletion_input_reserve` | 15 | 0 | 0 | OK |
+| `depletion_output_reserve` | 33 | 0 | 0 | OK |
+| `depletion_combined` | 48 | 0 | 0 | OK |
+
+## Impact.v
+
+| Theorem | Line | total | load-bearing | status |
+|---|---:|---:|---:|---|
+| `impact_ceiling_iff` | 25 | 0 | 0 | OK |
+| `impact_ceiling_input` | 32 | 0 | 0 | OK |
+| `impact_ceiling_output` | 44 | 0 | 0 | OK |
+| `impact_output_under_ceiling` | 58 | 0 | 0 | OK |
+
+## Leontief.v
+
+| Theorem | Line | total | load-bearing | status |
+|---|---:|---:|---:|---|
+| `exists_component_le` | 37 | 0 | 0 | OK |
+| `Forall_nth` | 67 | 0 | 0 | OK |
+| `Forall2_nth` | 80 | 0 | 0 | OK |
+| `list_min_in` | 97 | 0 | 0 | OK |
+| `list_min_le_in` | 112 | 0 | 0 | OK |
+| `le_every_cap` | 126 | 0 | 0 | OK |
+| `past_the_min_breaks_a_cap` | 136 | 0 | 0 | OK |
+| `need_downward_closed` | 149 | 0 | 0 | OK |
+| `nleg_balance_maximizes` | 174 | 0 | 0 | OK |
+
+## MultiHop.v
+
+| Theorem | Line | total | load-bearing | status |
+|---|---:|---:|---:|---|
+| `compose_subadditive` | 15 | 0 | 0 | OK |
+| `two_hop_subadditive` | 41 | 0 | 0 | OK |
+
+## MultiTick.v
+
+| Theorem | Line | total | load-bearing | status |
+|---|---:|---:|---:|---|
+| `kink_second_tick_under_tangent` | 22 | 0 | 0 | OK |
+| `kink_bound_fails_when_slope_rises` | 70 | 0 | 0 | OK |
+
 ## Split.v
 
 | Theorem | Line | total | load-bearing | status |
@@ -70,3 +124,4 @@ Counts:
 | `unit_weights_are_product` | 37 | 0 | 0 | OK |
 | `preserving_output_unique` | 47 | 0 | 0 | OK |
 | `preserving_output_shrinks` | 64 | 0 | 0 | OK |
+| `weight_marginal_falls` | 97 | 0 | 0 | OK |

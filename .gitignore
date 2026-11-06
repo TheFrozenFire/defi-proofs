@@ -19,3 +19,7 @@ Makefile
 
 # prover scratch dropped beside sources
 rocq_mcp_cache_*.v
+
+# print-assumptions dumps (commit baseline/summary.* only)
+rocq/print_assumptions_snapshot/current/
+rocq/print_assumptions_snapshot/baseline/*.txt

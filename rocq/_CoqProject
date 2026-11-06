@@ -1,3 +1,9 @@
 -R . DeFiProofs
 -R ../../rocq-proofs RocqProofs
 -arg -native-compiler -arg no
+
+ConstantProduct.v
+WeightedPool.v
+StableSwap.v
+Concentrated.v
+Split.v

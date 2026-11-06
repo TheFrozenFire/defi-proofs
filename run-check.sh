@@ -13,6 +13,9 @@ echo
 echo "===================== Rocq =============================="
 bash rocq/run-check.sh || fail=1
 echo
+echo "===================== Coverage (generated map) =========="
+CHECK=1 bash rocq/gen-coverage.sh || fail=1
+echo
 echo "===================== Lamport route STATUS =============="
 if [[ -x ../formal-verification/tooling/lamport-gate ]]; then
   bash ../formal-verification/tooling/lamport-gate --root . || fail=1

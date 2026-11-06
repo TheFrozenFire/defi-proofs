@@ -1,0 +1,21 @@
+# Rocq / Coq build artifacts
+*.vo
+*.vos
+*.vok
+*.glob
+*.aux
+.*.aux
+*.d
+Makefile.conf
+Makefile
+.coqdeps.d
+.coq-native/
+.lia.cache
+.nia.cache
+
+# editor / OS
+*~
+.DS_Store
+
+# prover scratch dropped beside sources
+rocq_mcp_cache_*.v

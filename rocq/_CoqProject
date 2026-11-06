@@ -1,0 +1,3 @@
+-R . DeFiProofs
+-R ../../rocq-proofs RocqProofs
+-arg -native-compiler -arg no

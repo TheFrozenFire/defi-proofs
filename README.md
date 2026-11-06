@@ -52,3 +52,6 @@ bash rocq/print-assumptions.sh     # diff Print Assumptions against the baseline
 | Split ratio is monotone, so a ratio match is unique; that match caps the Leontief mint | `Split.v` | `cas/05_split.gp` |
 | With any number of legs, the tight split of one budget maximizes the mint; with several input caps the mint is their minimum | `Leontief.v` | `cas/10_leontief.gp` |
 | Across a tick boundary, input on the next tick pays no more than the previous tick's ending tangent when the opening spot is no steeper | `MultiTick.v` | `cas/11_multitick.gp` |
+| Backward required input rises with the basket count; bisection keeps the feasible bracket and two budgets bind at the smaller threshold | `Bisect.v` | `cas/12_bisect.gp` |
+| A pair conduit's best quote dominates every candidate, and splitting across two copies of one curve beats either copy alone | `Conduit.v` | `cas/13_conduit.gp` |
+| Capacity and efficiency rank pools differently; a two-hop path can beat the direct market; the best candidate depends on the set, not the order | `Ranking.v` | `cas/14_ranking.gp` |

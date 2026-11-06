@@ -3,6 +3,25 @@
 Generated from `(** * *)` section comments and named results
 in the Rocq tree.  Do not edit by hand.
 
+## `Bisect.v`
+
+- L9: Bisect on the Basket
+  - L19: One budget
+  - L150: Backward from the output
+  - L193: Two budgets
+
+| Kind | Name | Line |
+|---|---|---:|
+| Lemma | `strict_mono_le` | 21 |
+| Theorem | `threshold_exists` | 37 |
+| Theorem | `threshold_unique` | 70 |
+| Theorem | `bisection_terminal` | 95 |
+| Lemma | `mid_strict_between` | 112 |
+| Theorem | `bisection_shrinks_the_bracket` | 133 |
+| Theorem | `cp_backward_monotone` | 157 |
+| Theorem | `basket_backward_monotone` | 176 |
+| Theorem | `joint_threshold_is_min` | 197 |
+
 ## `Concentrated.v`
 
 - L9: Concentrated Liquidity
@@ -15,6 +34,20 @@ in the Rocq tree.  Do not edit by hand.
 | Theorem | `tick_subadditive` | 25 |
 | Theorem | `scaled_reserves_upper` | 43 |
 | Theorem | `scaled_reserves_lower` | 59 |
+
+## `Conduit.v`
+
+- L10: Pair Conduit
+  - L19: Pick the best action
+  - L60: Split across two copies
+
+| Kind | Name | Line |
+|---|---|---:|
+| Lemma | `best_quote_in` | 31 |
+| Theorem | `best_quote_dominates` | 46 |
+| Theorem | `corner_split_is_first_leg` | 65 |
+| Theorem | `parallel_copies_dominate` | 78 |
+| Theorem | `parallel_split_beats_corner` | 91 |
 
 ## `ConstantProduct.v`
 
@@ -115,6 +148,18 @@ in the Rocq tree.  Do not edit by hand.
 | Theorem | `kink_second_tick_under_tangent` | 22 |
 | Theorem | `kink_bound_fails_when_slope_rises` | 70 |
 
+## `Ranking.v`
+
+- L10: Ranking Candidates
+  - L50: The candidate set
+
+| Kind | Name | Line |
+|---|---|---:|
+| Theorem | `capacity_efficiency_diverge` | 21 |
+| Theorem | `multileg_beats_direct` | 38 |
+| Theorem | `candidate_order_irrelevant` | 52 |
+| Theorem | `dropping_a_better_candidate_loses` | 58 |
+
 ## `Split.v`
 
 - L9: Budget Split
@@ -158,4 +203,4 @@ in the Rocq tree.  Do not edit by hand.
 | Theorem | `preserving_output_shrinks` | 64 |
 | Theorem | `weight_marginal_falls` | 97 |
 
-_62 theorems/lemmas/corollaries/examples across 11 files._
+_80 theorems/lemmas/corollaries/examples across 14 files._

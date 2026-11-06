@@ -13,3 +13,6 @@ MultiHop.v
 Split.v
 Leontief.v
 MultiTick.v
+Bisect.v
+Conduit.v
+Ranking.v

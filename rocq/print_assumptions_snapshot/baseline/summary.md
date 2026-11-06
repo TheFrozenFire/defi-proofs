@@ -1,13 +1,27 @@
 # Print Assumptions snapshot — DeFiProofs
 
-**Headline:** all 62 named results are **Closed under the global context** — **0 load-bearing axioms** across the whole corpus.
+**Headline:** all 80 named results are **Closed under the global context** — **0 load-bearing axioms** across the whole corpus.
 
-Captured for 62 results across 11 files.
+Captured for 80 results across 14 files.
 
 Counts:
 
 - **axioms_total** — every entry under `Axioms:` for the result.
 - **axioms_load_bearing** — total minus kernel primitives (KERNEL_AXIOM_PREFIXES). For a pure-stdlib tree the prefix set is empty and load-bearing == total.
+
+## Bisect.v
+
+| Theorem | Line | total | load-bearing | status |
+|---|---:|---:|---:|---|
+| `strict_mono_le` | 21 | 0 | 0 | OK |
+| `threshold_exists` | 37 | 0 | 0 | OK |
+| `threshold_unique` | 70 | 0 | 0 | OK |
+| `bisection_terminal` | 95 | 0 | 0 | OK |
+| `mid_strict_between` | 112 | 0 | 0 | OK |
+| `bisection_shrinks_the_bracket` | 133 | 0 | 0 | OK |
+| `cp_backward_monotone` | 157 | 0 | 0 | OK |
+| `basket_backward_monotone` | 176 | 0 | 0 | OK |
+| `joint_threshold_is_min` | 197 | 0 | 0 | OK |
 
 ## Concentrated.v
 
@@ -17,6 +31,16 @@ Counts:
 | `tick_subadditive` | 25 | 0 | 0 | OK |
 | `scaled_reserves_upper` | 43 | 0 | 0 | OK |
 | `scaled_reserves_lower` | 59 | 0 | 0 | OK |
+
+## Conduit.v
+
+| Theorem | Line | total | load-bearing | status |
+|---|---:|---:|---:|---|
+| `best_quote_in` | 31 | 0 | 0 | OK |
+| `best_quote_dominates` | 46 | 0 | 0 | OK |
+| `corner_split_is_first_leg` | 65 | 0 | 0 | OK |
+| `parallel_copies_dominate` | 78 | 0 | 0 | OK |
+| `parallel_split_beats_corner` | 91 | 0 | 0 | OK |
 
 ## ConstantProduct.v
 
@@ -95,6 +119,15 @@ Counts:
 |---|---:|---:|---:|---|
 | `kink_second_tick_under_tangent` | 22 | 0 | 0 | OK |
 | `kink_bound_fails_when_slope_rises` | 70 | 0 | 0 | OK |
+
+## Ranking.v
+
+| Theorem | Line | total | load-bearing | status |
+|---|---:|---:|---:|---|
+| `capacity_efficiency_diverge` | 21 | 0 | 0 | OK |
+| `multileg_beats_direct` | 38 | 0 | 0 | OK |
+| `candidate_order_irrelevant` | 52 | 0 | 0 | OK |
+| `dropping_a_better_candidate_loses` | 58 | 0 | 0 | OK |
 
 ## Split.v
 

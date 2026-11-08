@@ -45,6 +45,7 @@ Proofs are grouped under `rocq/` by the object they talk about. The logical path
 | `curve/` | One pool: its invariant, its quote, and a tick of a concentrated pool |
 | `route/` | Composition and cost: depletion, impact, hops, and the mint across legs |
 | `search/` | Backward basket search: bisection on the count, conduits, and candidate ranking |
+| `fit/` | One labeled direction: an increasing concave quote, and the slope-merge of two such quotes |
 
 `curve/MultiTick.v` is compiled after `route/Split.v` because the tangent bound uses that file's cancellation lemma.
 
@@ -67,3 +68,10 @@ Proofs are grouped under `rocq/` by the object they talk about. The logical path
 | Backward required input rises with the basket count; bisection keeps the feasible bracket and two budgets bind at the smaller threshold | `search/Bisect.v` | `cas/12_bisect.gp` |
 | A pair conduit's best quote dominates every candidate, and splitting across two copies of one curve beats either copy alone | `search/Conduit.v` | `cas/13_conduit.gp` |
 | Capacity and efficiency rank pools differently; a two-hop path can beat the direct market; the best candidate depends on the set, not the order | `search/Ranking.v` | `cas/14_ranking.gp` |
+| One hyperbola through the origin is fixed by two samples; a nonzero residual rejects it | `fit/Hyperbola.v` | `cas/15_hyperbola.gp` |
+| Falling secants give an increasing concave interpolant whose backward cost is convex; a flat tail caps it | `fit/Piecewise.v` | `cas/16_piecewise.gp` |
+| Two linear or hyperbolic pieces joined with a falling slope stay concave | `fit/Join.v` | `cas/17_join.gp` |
+| No increasing concave minorant dominates the others once a slope rises | `fit/Minorant.v` | `cas/18_minorant.gp` |
+| The conduit of two curves consumes the steeper slope first; the pointwise maximum can kink upward | `fit/Merge.v` | `cas/19_merge.gp` |
+
+`cas/eval_fits.py <jsonl>` scores those fits on labeled directions. Amounts stay integers. The label is `chain_out`. Rows are grouped by `state.shape`.

@@ -95,6 +95,135 @@ in the Rocq tree.  Do not edit by hand.
 | Theorem | `preserving_output_shrinks` | 64 |
 | Theorem | `weight_marginal_falls` | 97 |
 
+## `fit/Hyperbola.v`
+
+- L8: One Hyperbola
+  - L37: Shape
+  - L169: Two samples determine the curve
+  - L342: Backward input
+
+| Kind | Name | Line |
+|---|---|---:|
+| Lemma | `le_cancel_pos_r` | 20 |
+| Lemma | `eq_cancel_pos_r` | 30 |
+| Theorem | `hyp_below_asymptote` | 39 |
+| Theorem | `hyp_monotone` | 62 |
+| Theorem | `hyp_strict_mono` | 77 |
+| Theorem | `hyp_secant_identity` | 95 |
+| Theorem | `hyp_secants_fall` | 112 |
+| Theorem | `hyp_secant_ge_right_derivative` | 133 |
+| Theorem | `hyp_left_derivative_ge_secant` | 151 |
+| Lemma | `hyp_endpoint_clear` | 183 |
+| Lemma | `hyp_gap_is_cross` | 191 |
+| Lemma | `hyp_N_from_curve` | 200 |
+| Lemma | `hyp_cross_from_curve` | 220 |
+| Theorem | `hyperbola_third_point` | 255 |
+| Theorem | `hyperbola_off_curve` | 274 |
+| Theorem | `hyperbola_output_unique` | 287 |
+| Theorem | `two_point_positive` | 299 |
+| Theorem | `two_point_monotone` | 318 |
+| Theorem | `hyp_backward` | 344 |
+| Theorem | `hyp_backward_monotone` | 352 |
+| Theorem | `hyp_backward_strict` | 367 |
+| Theorem | `two_point_backward` | 385 |
+| Theorem | `hyp_three_concave` | 409 |
+
+## `fit/Join.v`
+
+- L9: Joining Two Concave Pieces
+  - L36: Two linear pieces
+  - L147: Two hyperbolic pieces
+
+| Kind | Name | Line |
+|---|---|---:|
+| Lemma | `ratio_ge_trans` | 17 |
+| Lemma | `left_chord_gap` | 38 |
+| Lemma | `right_chord_gap` | 55 |
+| Theorem | `linear_kink_cross` | 75 |
+| Theorem | `hyp_values_meet` | 149 |
+| Theorem | `hyp_join_slopes` | 174 |
+| Theorem | `hyp_join_concave` | 230 |
+
+## `fit/Merge.v`
+
+- L10: Slope Merge
+  - L216: The pointwise maximum can kink upward
+
+| Kind | Name | Line |
+|---|---|---:|
+| Lemma | `min_window_grows` | 28 |
+| Theorem | `cap_increment_bounded` | 39 |
+| Lemma | `exchange_gain` | 57 |
+| Theorem | `greedy_dominates_split` | 67 |
+| Theorem | `greedy_knots_concave` | 172 |
+| Theorem | `separate_curves_are_concave` | 221 |
+| Theorem | `pointwise_max_values` | 228 |
+| Theorem | `pointwise_max_kinks_up` | 234 |
+
+## `fit/Minorant.v`
+
+- L10: Concave Minorants
+  - L20: Averages fall along a concave chain from the origin
+  - L165: The extension cap
+  - L189: A witness with no greatest minorant
+
+| Kind | Name | Line |
+|---|---|---:|
+| Lemma | `origin_drop_first` | 22 |
+| Lemma | `avgs_fall` | 71 |
+| Theorem | `terminal_under_knot` | 132 |
+| Theorem | `minorant_terminal_le_sample` | 150 |
+| Theorem | `slope_iff_under_extension` | 170 |
+| Theorem | `sample_slopes_rise` | 196 |
+| Theorem | `ray_is_concave` | 207 |
+| Theorem | `greedy_is_concave` | 213 |
+| Theorem | `ray_under_samples` | 219 |
+| Theorem | `greedy_under_samples` | 225 |
+| Theorem | `ray_and_greedy_incomparable` | 231 |
+| Lemma | `rises_to_nine` | 237 |
+| Theorem | `efficiency_prefix_caps_terminal` | 250 |
+| Theorem | `no_pointwise_greatest_minorant` | 283 |
+| Theorem | `binding_average_is_seven` | 309 |
+| Theorem | `ray_meets_capacity` | 327 |
+| Theorem | `greedy_below_capacity` | 333 |
+| Theorem | `ray_piece_concave` | 343 |
+
+## `fit/Piecewise.v`
+
+- L9: Piecewise-Linear Fit
+  - L31: Chains
+  - L195: Three knots
+  - L231: The chord under-quotes a concave curve
+  - L277: Backward cost
+  - L337: Flat tail
+
+| Kind | Name | Line |
+|---|---|---:|
+| Lemma | `le_cancel_pos_r` | 21 |
+| Lemma | `last_one` | 51 |
+| Lemma | `last_cons` | 55 |
+| Lemma | `chain_cons3_tail` | 60 |
+| Lemma | `chain_ok_suffix` | 70 |
+| Lemma | `last_x_ge` | 83 |
+| Lemma | `chord_le_head` | 108 |
+| Lemma | `chain_end_y` | 174 |
+| Theorem | `span_left_ge_long` | 197 |
+| Theorem | `span_long_ge_right` | 210 |
+| Theorem | `three_increasing` | 223 |
+| Theorem | `concave_above_chord` | 236 |
+| Theorem | `chord_point_balances` | 249 |
+| Theorem | `interpolant_under_concave` | 265 |
+| Theorem | `ratio_ge_trans` | 279 |
+| Theorem | `swap_slopes_rise` | 302 |
+| Theorem | `inverse_on_piece` | 312 |
+| Theorem | `inverse_unique_on_piece` | 325 |
+| Theorem | `flat_tail_slope` | 339 |
+| Theorem | `flat_tail_constant` | 350 |
+| Theorem | `flat_tail_capacity` | 361 |
+| Theorem | `flat_tail_constant_ends` | 372 |
+| Theorem | `flat_above_capacity` | 384 |
+| Theorem | `origin_extension` | 399 |
+
 ## `route/Depletion.v`
 
 - L8: Depletion
@@ -203,4 +332,4 @@ in the Rocq tree.  Do not edit by hand.
 | Theorem | `candidate_order_irrelevant` | 52 |
 | Theorem | `dropping_a_better_candidate_loses` | 58 |
 
-_80 theorems/lemmas/corollaries/examples across 14 files._
+_160 theorems/lemmas/corollaries/examples across 19 files._

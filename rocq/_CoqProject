@@ -16,3 +16,8 @@ curve/MultiTick.v
 search/Bisect.v
 search/Conduit.v
 search/Ranking.v
+fit/Hyperbola.v
+fit/Piecewise.v
+fit/Join.v
+fit/Minorant.v
+fit/Merge.v

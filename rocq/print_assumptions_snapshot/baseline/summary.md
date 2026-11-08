@@ -1,8 +1,8 @@
 # Print Assumptions snapshot — DeFiProofs
 
-**Headline:** all 80 named results are **Closed under the global context** — **0 load-bearing axioms** across the whole corpus.
+**Headline:** all 160 named results are **Closed under the global context** — **0 load-bearing axioms** across the whole corpus.
 
-Captured for 80 results across 14 files.
+Captured for 160 results across 19 files.
 
 Counts:
 
@@ -83,6 +83,34 @@ Counts:
 | `depletion_output_reserve` | 33 | 0 | 0 | OK |
 | `depletion_combined` | 48 | 0 | 0 | OK |
 
+## Hyperbola.v
+
+| Theorem | Line | total | load-bearing | status |
+|---|---:|---:|---:|---|
+| `le_cancel_pos_r` | 20 | 0 | 0 | OK |
+| `eq_cancel_pos_r` | 30 | 0 | 0 | OK |
+| `hyp_below_asymptote` | 39 | 0 | 0 | OK |
+| `hyp_monotone` | 62 | 0 | 0 | OK |
+| `hyp_strict_mono` | 77 | 0 | 0 | OK |
+| `hyp_secant_identity` | 95 | 0 | 0 | OK |
+| `hyp_secants_fall` | 112 | 0 | 0 | OK |
+| `hyp_secant_ge_right_derivative` | 133 | 0 | 0 | OK |
+| `hyp_left_derivative_ge_secant` | 151 | 0 | 0 | OK |
+| `hyp_endpoint_clear` | 183 | 0 | 0 | OK |
+| `hyp_gap_is_cross` | 191 | 0 | 0 | OK |
+| `hyp_N_from_curve` | 200 | 0 | 0 | OK |
+| `hyp_cross_from_curve` | 220 | 0 | 0 | OK |
+| `hyperbola_third_point` | 255 | 0 | 0 | OK |
+| `hyperbola_off_curve` | 274 | 0 | 0 | OK |
+| `hyperbola_output_unique` | 287 | 0 | 0 | OK |
+| `two_point_positive` | 299 | 0 | 0 | OK |
+| `two_point_monotone` | 318 | 0 | 0 | OK |
+| `hyp_backward` | 344 | 0 | 0 | OK |
+| `hyp_backward_monotone` | 352 | 0 | 0 | OK |
+| `hyp_backward_strict` | 367 | 0 | 0 | OK |
+| `two_point_backward` | 385 | 0 | 0 | OK |
+| `hyp_three_concave` | 409 | 0 | 0 | OK |
+
 ## Impact.v
 
 | Theorem | Line | total | load-bearing | status |
@@ -91,6 +119,18 @@ Counts:
 | `impact_ceiling_input` | 32 | 0 | 0 | OK |
 | `impact_ceiling_output` | 44 | 0 | 0 | OK |
 | `impact_output_under_ceiling` | 58 | 0 | 0 | OK |
+
+## Join.v
+
+| Theorem | Line | total | load-bearing | status |
+|---|---:|---:|---:|---|
+| `ratio_ge_trans` | 17 | 0 | 0 | OK |
+| `left_chord_gap` | 38 | 0 | 0 | OK |
+| `right_chord_gap` | 55 | 0 | 0 | OK |
+| `linear_kink_cross` | 75 | 0 | 0 | OK |
+| `hyp_values_meet` | 149 | 0 | 0 | OK |
+| `hyp_join_slopes` | 174 | 0 | 0 | OK |
+| `hyp_join_concave` | 230 | 0 | 0 | OK |
 
 ## Leontief.v
 
@@ -106,6 +146,42 @@ Counts:
 | `need_downward_closed` | 149 | 0 | 0 | OK |
 | `nleg_balance_maximizes` | 174 | 0 | 0 | OK |
 
+## Merge.v
+
+| Theorem | Line | total | load-bearing | status |
+|---|---:|---:|---:|---|
+| `min_window_grows` | 28 | 0 | 0 | OK |
+| `cap_increment_bounded` | 39 | 0 | 0 | OK |
+| `exchange_gain` | 57 | 0 | 0 | OK |
+| `greedy_dominates_split` | 67 | 0 | 0 | OK |
+| `greedy_knots_concave` | 172 | 0 | 0 | OK |
+| `separate_curves_are_concave` | 221 | 0 | 0 | OK |
+| `pointwise_max_values` | 228 | 0 | 0 | OK |
+| `pointwise_max_kinks_up` | 234 | 0 | 0 | OK |
+
+## Minorant.v
+
+| Theorem | Line | total | load-bearing | status |
+|---|---:|---:|---:|---|
+| `origin_drop_first` | 22 | 0 | 0 | OK |
+| `avgs_fall` | 71 | 0 | 0 | OK |
+| `terminal_under_knot` | 132 | 0 | 0 | OK |
+| `minorant_terminal_le_sample` | 150 | 0 | 0 | OK |
+| `slope_iff_under_extension` | 170 | 0 | 0 | OK |
+| `sample_slopes_rise` | 196 | 0 | 0 | OK |
+| `ray_is_concave` | 207 | 0 | 0 | OK |
+| `greedy_is_concave` | 213 | 0 | 0 | OK |
+| `ray_under_samples` | 219 | 0 | 0 | OK |
+| `greedy_under_samples` | 225 | 0 | 0 | OK |
+| `ray_and_greedy_incomparable` | 231 | 0 | 0 | OK |
+| `rises_to_nine` | 237 | 0 | 0 | OK |
+| `efficiency_prefix_caps_terminal` | 250 | 0 | 0 | OK |
+| `no_pointwise_greatest_minorant` | 283 | 0 | 0 | OK |
+| `binding_average_is_seven` | 309 | 0 | 0 | OK |
+| `ray_meets_capacity` | 327 | 0 | 0 | OK |
+| `greedy_below_capacity` | 333 | 0 | 0 | OK |
+| `ray_piece_concave` | 343 | 0 | 0 | OK |
+
 ## MultiHop.v
 
 | Theorem | Line | total | load-bearing | status |
@@ -119,6 +195,35 @@ Counts:
 |---|---:|---:|---:|---|
 | `kink_second_tick_under_tangent` | 22 | 0 | 0 | OK |
 | `kink_bound_fails_when_slope_rises` | 70 | 0 | 0 | OK |
+
+## Piecewise.v
+
+| Theorem | Line | total | load-bearing | status |
+|---|---:|---:|---:|---|
+| `le_cancel_pos_r` | 21 | 0 | 0 | OK |
+| `last_one` | 51 | 0 | 0 | OK |
+| `last_cons` | 55 | 0 | 0 | OK |
+| `chain_cons3_tail` | 60 | 0 | 0 | OK |
+| `chain_ok_suffix` | 70 | 0 | 0 | OK |
+| `last_x_ge` | 83 | 0 | 0 | OK |
+| `chord_le_head` | 108 | 0 | 0 | OK |
+| `chain_end_y` | 174 | 0 | 0 | OK |
+| `span_left_ge_long` | 197 | 0 | 0 | OK |
+| `span_long_ge_right` | 210 | 0 | 0 | OK |
+| `three_increasing` | 223 | 0 | 0 | OK |
+| `concave_above_chord` | 236 | 0 | 0 | OK |
+| `chord_point_balances` | 249 | 0 | 0 | OK |
+| `interpolant_under_concave` | 265 | 0 | 0 | OK |
+| `ratio_ge_trans` | 279 | 0 | 0 | OK |
+| `swap_slopes_rise` | 302 | 0 | 0 | OK |
+| `inverse_on_piece` | 312 | 0 | 0 | OK |
+| `inverse_unique_on_piece` | 325 | 0 | 0 | OK |
+| `flat_tail_slope` | 339 | 0 | 0 | OK |
+| `flat_tail_constant` | 350 | 0 | 0 | OK |
+| `flat_tail_capacity` | 361 | 0 | 0 | OK |
+| `flat_tail_constant_ends` | 372 | 0 | 0 | OK |
+| `flat_above_capacity` | 384 | 0 | 0 | OK |
+| `origin_extension` | 399 | 0 | 0 | OK |
 
 ## Ranking.v
 

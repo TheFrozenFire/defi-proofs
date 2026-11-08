@@ -12,8 +12,9 @@ these before adding a definition, a proof, or a witness.
   growing an unrelated one.
 - **DeFi-specific model + proofs → `rocq/<domain>/`.** Logical path
   `DeFiProofs.<domain>`. Domains are `curve` (one pool), `route`
-  (composition, cost, and the mint), and `search` (backward bisection,
-  conduits, and candidate ranking). Instantiate the library. Do not
+  (composition, cost, and the mint), `search` (backward bisection,
+  conduits, and candidate ranking), and `fit` (increasing concave
+  quotes and their slope-merge). Instantiate the library. Do not
   re-derive it. Write the proof against the formula modeled here.
 - **Numerical witnesses → `cas/NN_<topic>.gp`.** One concern per file,
   numbered. Gate them with the harness `tooling/cas-gate.sh`.

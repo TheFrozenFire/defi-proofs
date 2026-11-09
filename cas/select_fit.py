@@ -41,7 +41,10 @@ flatten, a cubic fillet from the opening line onto a flat cap is
 scored on that same holdout, and so is the integral of a logistic
 marginal. The logistic fit is kept both on a fixed sharpness grid,
 with a small output scale, and at the lowest training score of a
-local refinement. Each one quotes a curve the other misses.
+local refinement. Each one quotes a curve the other misses. When
+three fifths of the output has arrived by the middle input, that
+grid is refit in slope, knee, and scale, and a two-term wave is
+added. The wave is chosen on the training rows.
 """
 
 from __future__ import annotations
@@ -1285,6 +1288,25 @@ def _flattens(rows: list[tuple[int, int]]) -> bool:
     return y_mid * 10 >= end * 7
 
 
+def _softens(rows: list[tuple[int, int]]) -> bool:
+    """True when three fifths of the output has arrived by the middle input."""
+    if len(rows) < 4:
+        return False
+    ordered = sorted(rows)
+    span = ordered[-1][0] - ordered[0][0]
+    end = ordered[-1][1]
+    if span <= 0 or end <= 0:
+        return False
+    mid = ordered[0][0] + span // 2
+    y_mid = None
+    for amount, out in ordered:
+        if amount <= mid:
+            y_mid = out
+    if y_mid is None:
+        return False
+    return y_mid * 10 >= end * 6
+
+
 def _fillet_quote(slope: Fraction, cap: Fraction, xa: Fraction, xb: Fraction):
     """Opening line, then a cubic blend onto a flat cap."""
 
@@ -1539,6 +1561,138 @@ def logistic_refine_candidate(direction: dict, rows: list[tuple[int, int]]):
                         params[idx] = second
                     if best is not None and best[0] == 0:
                         break
+    if best is None:
+        return None
+    return _accept_cap(best[1], hold, rows)
+
+
+def _coord_search(score_of, start: tuple[int, ...], bounds, steps: int, rounds: int):
+    """Coordinate ternary. `score_of` returns the relative error first."""
+    best = None
+    params = list(start)
+    for _round in range(rounds):
+        for idx, (lo0, hi0) in enumerate(bounds):
+            left, right = lo0, hi0
+            for _step in range(steps):
+                if right - left < 4:
+                    break
+                first = left + (right - left) // 3
+                second = right - (right - left) // 3
+                left_try = params[:]
+                right_try = params[:]
+                left_try[idx] = first
+                right_try[idx] = second
+                left_got = score_of(tuple(left_try))
+                right_got = score_of(tuple(right_try))
+                if left_got is not None and (best is None or left_got[0] < best[0]):
+                    best = left_got
+                if right_got is not None and (best is None or right_got[0] < best[0]):
+                    best = right_got
+                left_score = None if left_got is None else left_got[0]
+                right_score = None if right_got is None else right_got[0]
+                if left_score is None and right_score is None:
+                    break
+                if right_score is None or (left_score is not None and left_score <= right_score):
+                    right = second
+                    params[idx] = first
+                else:
+                    left = first
+                    params[idx] = second
+                if best is not None and best[0] == 0:
+                    return best
+    return best
+
+
+def _wave_quote(base, cap: int, x_last: int, a_ppm: int, b_ppm: int):
+    """Logistic plus a wave that is zero at both ends of the training span."""
+
+    def predict(amount: int, a_ppm: int = a_ppm, b_ppm: int = b_ppm, base=base) -> int:
+        value = base(amount)
+        if value is None:
+            return 0
+        if amount <= 0 or amount >= x_last or (a_ppm == 0 and b_ppm == 0):
+            return value
+        span = amount * (x_last - amount)
+        corr = cap * a_ppm * span // (x_last * x_last * 10000)
+        corr += cap * b_ppm * span * (2 * amount - x_last) // (x_last * x_last * x_last * 10000)
+        return value + corr
+
+    return predict
+
+
+def logistic_wave_candidate(direction: dict, rows: list[tuple[int, int]]):
+    """Logistic cap plus a wave, both chosen on the training rows.
+
+    The sharpness stays on the fixed grid. Slope, knee, scale, and the
+    wave minimize the training error. Fractions 0.25 and 0.8 are scored
+    only after that choice. The plain logistic quotes other series; this
+    one is kept beside it.
+    """
+    train, hold = _split_holdout(direction)
+    target = train if len(train) >= 2 else rows
+    if not _softens(target):
+        return None
+    slope0 = max(Fraction(out, amount) for amount, out in target)
+    cap0 = Fraction(max(out for _amount, out in target))
+    if slope0 <= 0 or cap0 <= 0:
+        return None
+    knee0 = cap0 / slope0
+    ordered = sorted(target)
+    x_last = ordered[-1][0]
+    cap = int(cap0)
+    if x_last <= 0 or cap <= 0:
+        return None
+    best = None
+    for sharp in _CAP_SHARPNESS:
+
+        def logistic_score(ppm, sharp: int = sharp):
+            s_ppm, x_ppm, out_ppm = ppm
+            base = _logistic_at(slope0, knee0, s_ppm, sharp, x_ppm)
+            if base is None or out_ppm <= 0:
+                return None
+
+            def predict(amount: int, out_ppm: int = out_ppm, base=base) -> int:
+                value = base(amount)
+                return 0 if value is None else value * out_ppm // 10000
+
+            rel = _worst_rel(predict, target)
+            if rel is None:
+                return None
+            return rel, predict, ppm
+
+        logistic = None
+        for start in ((10000, 10000, 10000), (9900, 10000, 9990)):
+            got = _coord_search(
+                logistic_score,
+                start,
+                ((9000, 11000), (8000, 14000), (9800, 10200)),
+                10,
+                1,
+            )
+            if got is not None and (logistic is None or got[0] < logistic[0]):
+                logistic = got
+        if logistic is None:
+            continue
+        base = logistic[1]
+
+        def wave_score(ppm, base=base, sharp: int = sharp, logistic_ppm=logistic[2]):
+            a_ppm, b_ppm = ppm
+            predict = _wave_quote(base, cap, x_last, a_ppm, b_ppm)
+            rel = _worst_rel(predict, target)
+            if rel is None:
+                return None
+            return rel, predict, (sharp, logistic_ppm, ppm)
+
+        for start in ((0, 0), (-40, -50)):
+            got = _coord_search(
+                wave_score,
+                start,
+                ((-200, 200), (-200, 200)),
+                14,
+                2,
+            )
+            if got is not None and (best is None or got[0] < best[0]):
+                best = got
     if best is None:
         return None
     return _accept_cap(best[1], hold, rows)
@@ -1862,6 +2016,7 @@ def choose(state: dict, direction: dict, rows: list[tuple[int, int]]) -> tuple[i
         consider(found, "cap", fillet_cap_candidate(direction, rows))
         consider(found, "cap", logistic_cap_candidate(direction, rows))
         consider(found, "cap", logistic_refine_candidate(direction, rows))
+        consider(found, "cap", logistic_wave_candidate(direction, rows))
     if not found:
         return None
     score, _rank, name = min(found)
@@ -2518,6 +2673,66 @@ def selector_self_check() -> None:
         is not None
     ):
         raise AssertionError("logistic refine holdout spike survived")
+
+    # The plain logistic sits a few basis points outside the band. A wave
+    # on the same grid, fit without fractions 0.25 and 0.8, quotes every
+    # label. Doubling those held-out samples removes it. The fillet, the
+    # sharpness grid, and the knee refinement do not quote these series.
+    wave_series = (
+        [
+            (4667, 1224633, "0.0001"),
+            (46672, 12246297, "0.001"),
+            (466720, 122458856, "0.01"),
+            (2333602, 612196439, "0.05"),
+            (4667204, 1224112113, "0.1"),
+            (11668011, 3057097607, "0.25"),
+            (23336022, 6059820178, "0.5"),
+            (37337636, 7083955298, "0.8"),
+            (44338443, 7096893380, "0.95"),
+            (46672045, 7099144840, "1"),
+        ],
+        [
+            (4667, 1088171, "0.0001"),
+            (46672, 10881697, "0.001"),
+            (466720, 108814837, "0.01"),
+            (2333602, 544025227, "0.05"),
+            (4667204, 1087920138, "0.1"),
+            (11668011, 2718601257, "0.25"),
+            (23336022, 5429021430, "0.5"),
+            (37337636, 8392769757, "0.8"),
+            (44338443, 8604957057, "0.95"),
+            (46672045, 8616365875, "1"),
+        ],
+    )
+    for wave_samples in wave_series:
+        wave_rows = [(x, y) for x, y, _fraction in wave_samples]
+        wave_dir = _direction(wave_samples, "a", "b")
+        if fillet_cap_candidate(wave_dir, wave_rows) is not None:
+            raise AssertionError("fillet quoted the wave series")
+        if logistic_cap_candidate(wave_dir, wave_rows) is not None:
+            raise AssertionError("grid quoted the wave series")
+        if logistic_refine_candidate(wave_dir, wave_rows) is not None:
+            raise AssertionError("refinement quoted the wave series")
+        wave_got = logistic_wave_candidate(wave_dir, wave_rows)
+        if wave_got is None or wave_got[0] > 10:
+            raise AssertionError(wave_got)
+        wave_choice = choose({"shape": "curve", "coins": []}, wave_dir, wave_rows)
+        if wave_choice is None or wave_choice[0] > 10 or wave_choice[0] > wave_got[0]:
+            raise AssertionError(wave_choice)
+        if wave_choice[1] != "cap":
+            raise AssertionError(wave_choice)
+        spiked_wave = [
+            (x, y * 2 if fraction in HOLD_FRACTIONS else y, fraction)
+            for x, y, fraction in wave_samples
+        ]
+        if (
+            logistic_wave_candidate(
+                _direction(spiked_wave, "a", "b"),
+                [(x, y) for x, y, _fraction in spiked_wave],
+            )
+            is not None
+        ):
+            raise AssertionError("wave holdout spike survived")
 
 
 def main(argv: list[str]) -> int:

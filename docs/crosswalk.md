@@ -1,11 +1,10 @@
 # Claim index
 
-Each row is one proved claim and the witness that checks it.
-Rocq is the proof. PARI/GP carries no soundness claim.
-`stable_dominates_cp_open_named` is the one open claim.
+Each row is a claim, the Rocq file that proves it, and the PARI/GP witness.
+`stable_dominates_cp_open_named` is stated and left open.
 
-The labeled-direction fitter is [`fit.md`](fit.md).
-Directions still outside its bar are [`fit-error.md`](fit-error.md).
+Fitting a labeled direction is [`fit.md`](fit.md).
+Directions outside that bar are [`fit-error.md`](fit-error.md).
 Theorem names and line numbers are [`../generated/COVERAGE.md`](../generated/COVERAGE.md).
 
 | Claim | Rocq | CAS |

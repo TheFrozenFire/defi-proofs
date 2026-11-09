@@ -18,23 +18,19 @@ these before adding a definition, a proof, or a witness.
   re-derive it. Write the proof against the formula modeled here.
 - **Numerical witnesses → `cas/NN_<topic>.gp`.** One concern per file,
   numbered. Gate them with the harness `tooling/cas-gate.sh`.
-- This is a **dedicated theory repo**. Work lives at the repo root
-  (`rocq/`, `cas/`). Do not introduce a `formal-verification/`
-  subtree. Harness skills live in
+- Work lives in `rocq/` and `cas/`. Harness skills stay in
   `../formal-verification/.agents/skills/` (`orient`, `rocq-sim`,
   `rocq-mcp`, `cas-witness`, `lamport-audit`, `print-assumptions`,
-  `coverage-toc`, `adversarial-review`). Do not copy them.
+  `coverage-toc`, `adversarial-review`) and are used from there.
 
-The harness exemplar for this mathematics is `corpus/defi-pool-math`.
-Constant-product facts over `Z` already have a home there. This repo
-holds the idealized pool theory: exact rational arithmetic, cleared
-to polynomial statements over `Z`.
+The harness exemplar is `corpus/defi-pool-math`. This repo proves the
+pool theory as exact rational arithmetic, cleared to polynomial
+statements over `Z`.
 
-New text uses the shape names (`constant_product`, `concentrated`,
-`curve`, `balancer`, `metric`) and the formula names in
-`cas/select_fit.py`. A venue, a product, or a deployment is not a
-name in this repo. The claim index is `docs/crosswalk.md`. The labeled-direction
-fitter is `docs/fit.md`. Directions still outside the bar are
+Names in new text are the shape names (`constant_product`,
+`concentrated`, `curve`, `balancer`, `metric`) and the formula names
+in `cas/select_fit.py`. The claim index is `docs/crosswalk.md`.
+The fitter is `docs/fit.md`. Directions outside the bar are
 `docs/fit-error.md`.
 
 ## Core disciplines
@@ -51,11 +47,10 @@ fitter is `docs/fit.md`. Directions still outside the bar are
    `print-assumptions` skill after a green build.
 
 3. **Model the idealized identity.** A proof here is the
-   denominator-cleared polynomial over `Z`. Production rounding is
-   not a proof obligation. The floored quote is `cas/pool_quote.py`,
-   and a labeled direction is accepted by the basis-point bar in
-   `docs/fit.md`. A CAS witness checks the same identity the Rocq
-   file states.
+   denominator-cleared polynomial over `Z`. The floored quote is
+   `cas/pool_quote.py`. A labeled direction is accepted by the
+   basis-point bar in `docs/fit.md`. A CAS witness checks the same
+   identity the Rocq file states.
 
 4. **State intent-derived properties, not only definitional ones.**
    "This function matches its defining formula" is definitional. "The
@@ -73,22 +68,16 @@ fitter is `docs/fit.md`. Directions still outside the bar are
    Never `Axiom` a refuse. `Admitted` is debt, not a gap marker.
    Lamport is not a confirming tool.
 
-6. **Record why a tier was skipped.** Certora, Halmos, and the Rocq
-   equivalence tier (Gallina ↔ solc Yul) are EVM-bound and skipped
-   here. There is no bytecode in this repo. CAS + Rocq SIM are the
-   two tools. A claim about a compiled contract belongs in that
-   product's `formal-verification/` tree.
-
-7. **Read the actual formula before modeling it.** Briefs go stale.
+6. **Read the actual formula before modeling it.** Briefs go stale.
    The formula is the ground truth.
 
 ## Rocq proofs go through rocq-mcp
 
 Writing, fixing, or querying a `.v` file means load
 `../formal-verification/.agents/skills/rocq-mcp/SKILL.md` and drive
-the prover there before the first tactic. `run-check.sh` confirms a
-file that is already finished. CAS and a Lamport route audit are not
-Rocq sessions. `pet` must be this tree's Rocq: opam `rocq-lsp`, 9.1.
+the prover there before the first tactic. `run-check.sh` compiles a
+finished file. CAS and a Lamport audit are their own passes. `pet`
+is this tree's Rocq: opam `rocq-lsp`, 9.1.
 Pass `workspace=` as this directory's `rocq/` (the `_CoqProject`
 directory). The workspace root that keeps `../rocq-proofs` inside the
 sandbox is `/home/jmart/git/TheFrozenFire`.
@@ -96,10 +85,8 @@ sandbox is `/home/jmart/git/TheFrozenFire`.
 ## Toolchain
 
 - **Rocq 9.1** (`rocq compile`), `From Stdlib Require Import`,
-  `-native-compiler no`. The Coq 8.20.1 pin is for rocq-of-solidity
-  only. This tree does not take it. `rocq/run-check.sh` selects
-  `opam exec --switch=rocq-lsp -- rocq compile` and builds
-  `../rocq-proofs` before this tree once `.v` files exist.
+  `-native-compiler no`, opam switch `rocq-lsp`.
+  `rocq/run-check.sh` builds `../rocq-proofs` and then this tree.
 - **PARI/GP** (`gp`). `gp -q` exits 0 even on `error()`. Witnesses go
   through the harness `tooling/cas-gate.sh`.
 - `bash run-check.sh` runs CAS, then Rocq. A missing tool skips.

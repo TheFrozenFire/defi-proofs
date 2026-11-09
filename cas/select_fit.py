@@ -34,7 +34,9 @@ is kept. Fewer than two training knots leaves no leftover. A hyperbola
 leftover may also be scaled by a ratio near 1. That ratio minimizes
 leave-one-out error on the training knots, and the held-out fractions
 are scored only after the ratio is chosen. A second leftover cubic
-uses a flat tangent at every knot and the same holdout.
+uses a flat tangent at every knot and the same holdout. The tangent
+scale can also be chosen by leave-one-out on the training knots, and
+a tie keeps the clamped tangent.
 """
 
 from __future__ import annotations
@@ -43,6 +45,7 @@ import argparse
 import json
 import sys
 from collections import Counter, defaultdict
+from fractions import Fraction
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -1170,6 +1173,69 @@ def scaled_residual_candidate(direction: dict, rows: list[tuple[int, int]]):
     return score, predict
 
 
+_ALPHAS = (
+    Fraction(0),
+    Fraction(1, 8),
+    Fraction(1, 4),
+    Fraction(1, 2),
+    Fraction(3, 4),
+    Fraction(1),
+    Fraction(5, 4),
+    Fraction(3, 2),
+    Fraction(2),
+    Fraction(4),
+)
+
+
+def _loo_worst(base, train, alpha) -> int | None:
+    worst = 0
+    for index in range(len(train)):
+        predict = added_residual(base, train[:index] + train[index + 1 :], alpha)
+        if predict is None:
+            return None
+        score = worst_bps(predict, [train[index]])
+        if score is None:
+            return None
+        if score > worst:
+            worst = score
+    return worst
+
+
+def loo_alpha_candidate(base, direction: dict, rows: list[tuple[int, int]]):
+    """Leftover tangent scale chosen by leave-one-out on the training knots.
+
+    A tie keeps the clamped tangent. Fractions 0.25 and 0.8 are scored
+    only after the scale is chosen. Fewer than three training knots
+    leaves nothing to leave out.
+    """
+    if base is None:
+        return None
+    train, hold = _split_holdout(direction)
+    if len(train) < 3:
+        return None
+    best: tuple[int, int, Fraction] | None = None
+    for alpha in _ALPHAS:
+        score = _loo_worst(base, train, alpha)
+        if score is None:
+            continue
+        prefer = 0 if alpha == 1 else 1
+        if best is None or (score, prefer) < (best[0], best[1]):
+            best = (score, prefer, alpha)
+    if best is None:
+        return None
+    predict = added_residual(base, train, best[2])
+    if predict is None:
+        return None
+    if hold:
+        hold_score = worst_bps(predict, hold)
+        if hold_score is None or hold_score > 10:
+            return None
+    score = worst_bps(predict, rows)
+    if score is None or score > 10:
+        return None
+    return score, predict
+
+
 def through_sample_candidates(direction: dict, rows: list[tuple[int, int]]):
     """Chord and monotone cubic, rejected when the holdout is outside 0.1%."""
     train, hold = _split_holdout(direction)
@@ -1442,6 +1508,9 @@ def choose(state: dict, direction: dict, rows: list[tuple[int, int]]) -> tuple[i
             consider(found, "residual", base_residual_candidate(got[1], direction, rows))
             consider(found, "residual", flat_residual_candidate(got[1], direction, rows))
         consider(found, "residual", scaled_residual_candidate(direction, rows))
+        hyperbola = hyperbola_candidate(rows)
+        if hyperbola is not None:
+            consider(found, "residual", loo_alpha_candidate(hyperbola[1], direction, rows))
         if fit_three is not None:
             consider(
                 found,
@@ -1982,6 +2051,53 @@ def selector_self_check() -> None:
         is not None
     ):
         raise AssertionError("joint best holdout spike survived")
+
+    # Clamped leftover tangents miss a held-out sample by 12 basis points,
+    # and the gap is larger than dust. Leave-one-out on the other knots
+    # picks a steeper tangent that brings the holdout inside the band.
+    alpha_samples = [
+        (93, 406, "0.0001"),
+        (938, 4087, "0.001"),
+        (9385, 40744, "0.01"),
+        (46926, 198222, "0.05"),
+        (93852, 376915, "0.1"),
+        (234630, 813440, "0.25"),
+        (469261, 1332487, "0.5"),
+        (750818, 1757190, "0.8"),
+        (891596, 1918921, "0.95"),
+        (938523, 1967274, "1"),
+    ]
+    alpha_rows = [(x, y) for x, y, _fraction in alpha_samples]
+    alpha_dir = _direction(alpha_samples, "a", "b")
+    alpha_train, _alpha_hold = _split_holdout(alpha_dir)
+    alpha_base = hyperbola_candidate(alpha_rows)
+    if alpha_base is None:
+        raise AssertionError(alpha_base)
+    clamped_alpha = added_residual(alpha_base[1], alpha_train, 1)
+    clamped_alpha_score = None if clamped_alpha is None else worst_bps(clamped_alpha, alpha_rows)
+    if clamped_alpha_score is None or clamped_alpha_score <= 10:
+        raise AssertionError(clamped_alpha_score)
+    alpha_got = loo_alpha_candidate(alpha_base[1], alpha_dir, alpha_rows)
+    if alpha_got is None or alpha_got[0] > 10:
+        raise AssertionError(alpha_got)
+    alpha_state = {"shape": "curve", "coins": []}
+    alpha_choice = choose(alpha_state, alpha_dir, alpha_rows)
+    if alpha_choice is None or alpha_choice[0] > 10 or alpha_choice[0] > alpha_got[0]:
+        raise AssertionError(alpha_choice)
+    spiked_alpha = [
+        (x, y * 2 if fraction in HOLD_FRACTIONS else y, fraction)
+        for x, y, fraction in alpha_samples
+    ]
+    spiked_alpha_rows = [(x, y) for x, y, _fraction in spiked_alpha]
+    if (
+        loo_alpha_candidate(
+            hyperbola_candidate(spiked_alpha_rows)[1],
+            _direction(spiked_alpha, "a", "b"),
+            spiked_alpha_rows,
+        )
+        is not None
+    ):
+        raise AssertionError("tangent holdout spike survived")
 
 
 def main(argv: list[str]) -> int:

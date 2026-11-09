@@ -52,7 +52,10 @@ kept beside the nearer knee, on the same holdout. When the stored
 three-coin amplification still misses, the decimal alignment and the
 amplification are chosen so each scaled reserve lies on the stored
 invariant. Gamma stays at its stored value. Fractions 0.25 and 0.8
-are scored only after that choice.
+are scored only after that choice. A stable pool with a fourth coin
+keeps a separate decimal alignment for each coin. That alignment
+minimizes the training error, and a tie keeps the tighter reserves.
+Fractions 0.25 and 0.8 are scored only after that choice.
 """
 
 from __future__ import annotations
@@ -291,6 +294,82 @@ def stable_candidate(state: dict, i: int, j: int, rows: list[tuple[int, int]]):
         if best is not None and best[0] <= 10:
             return best
     return best
+
+
+def stable_mixed_candidate(state: dict, i: int, j: int, direction: dict, rows: list[tuple[int, int]]):
+    """Per-coin decimal alignment for a stable pool of four coins.
+
+    One precision for every coin is already tried. Four coins make that
+    grid skip the mixed alignments. The alignment minimizes the training
+    error, and a tie keeps the tighter reserves. Fractions 0.25 and 0.8
+    are scored only after that choice.
+    """
+    coins = state["coins"]
+    amp = amount(state.get("amp")) or 0
+    fee = amount(state.get("fee")) or 0
+    if fee > FEE_1E10:
+        fee = 0
+    if amp <= 0 or len(coins) != 4:
+        return None
+    rates = [amount(coin.get("rate")) or 0 for coin in coins]
+    balances = [amount(coin.get("balance")) or 0 for coin in coins]
+    if any(balance <= 0 for balance in balances):
+        return None
+    choices = [PRECISIONS if rate in (0, WAD) else (1,) for rate in rates]
+    width = 1
+    for choice in choices:
+        width *= len(choice)
+    if width <= 64 or width > 256:
+        return None
+    train, hold = _split_holdout(direction)
+    target = train if len(train) >= 2 else rows
+
+    def evaluate(precs: tuple[int, ...], scored):
+        xp: list[int] = []
+        for balance, rate, prec in zip(balances, rates, precs):
+            if rate == 0:
+                xp.append(balance * prec)
+            else:
+                xp.append(balance * rate // WAD * prec)
+        if any(value <= 0 for value in xp):
+            return None
+        spread = max(xp) * 1000 // min(xp)
+
+        def predict(dx: int, precs: tuple[int, ...] = precs) -> int | None:
+            if rates[i] == 0:
+                dxp = dx * precs[i]
+            else:
+                dxp = dx * rates[i] // WAD * precs[i]
+            dy = stable_swap_out(xp, amp, i, j, dxp, fee, FEE_1E10, False, 0)
+            if dy is None:
+                return None
+            if rates[j] == 0:
+                return dy // precs[j]
+            return dy * WAD // rates[j] // precs[j]
+
+        score = worst_bps(predict, scored)
+        if score is None:
+            return None
+        return score, spread, predict
+
+    best = None
+    for precs in product(*choices):
+        got = evaluate(precs, target)
+        if got is None:
+            continue
+        if best is None or got[0] < best[0] or (got[0] == best[0] and got[1] < best[1]):
+            best = got
+    if best is None or best[0] > 10:
+        return None
+    chosen = best[2]
+    if hold:
+        hold_score = worst_bps(chosen, hold)
+        if hold_score is None or hold_score > 10:
+            return None
+    score = worst_bps(chosen, rows if rows else target)
+    if score is None or score > 10:
+        return None
+    return score, chosen
 
 
 def crypto2_candidate(state: dict, i: int, j: int, rows: list[tuple[int, int]]):
@@ -2408,6 +2487,12 @@ def choose(state: dict, direction: dict, rows: list[tuple[int, int]]) -> tuple[i
             consider(
                 found,
                 "stable",
+                stable_mixed_candidate(state, fit_stable[0], fit_stable[1], direction, rows),
+            )
+        if fit_stable is not None:
+            consider(
+                found,
+                "stable",
                 stable_scale_candidate(state, fit_stable[0], fit_stable[1], direction, rows),
             )
         if fit_stable is not None:
@@ -3408,6 +3493,100 @@ def selector_self_check() -> None:
             is not None
         ):
             raise AssertionError("consistent holdout spike survived")
+
+    # One precision for every coin misses these. Each coin's alignment
+    # is chosen on the training rows. Doubling the held-out sizes must
+    # be rejected.
+    mixed_pools = [
+        {
+            "amp": "100",
+            "fee": "4000000",
+            "token_in": "d",
+            "token_out": "a",
+            "balances": (
+                "6616494140643702778",
+                "226374747",
+                "721",
+                "1550859921615324669071",
+            ),
+            "samples": [
+                (155085992161532466, 2021942806401156, "0.0001"),
+                (1550859921615324669, 20176503191581999, "0.001"),
+                (15508599216153246690, 197562081339725637, "0.01"),
+                (77542996080766233453, 903343924658862851, "0.05"),
+                (155085992161532466907, 1629583266247721677, "0.1"),
+                (387714980403831167267, 3126129796109520355, "0.25"),
+                (775429960807662334535, 4448793926771016987, "0.5"),
+                (1240687937292259735256, 5233033205196985311, "0.8"),
+                (1473316925534558435617, 5473178570286745061, "0.95"),
+                (1550859921615324669071, 5539336923065416677, "1"),
+            ],
+        },
+        {
+            "amp": "500",
+            "fee": "3000000",
+            "token_in": "d",
+            "token_out": "c",
+            "balances": (
+                "333055825",
+                "332496894",
+                "184585815059",
+                "334947017487739244032",
+            ),
+            "samples": [
+                (306540978878428895, 70409589, "0.0001"),
+                (3065409788784288955, 699751212, "0.001"),
+                (30654097887842889553, 6593472787, "0.01"),
+                (153270489439214447766, 26387745588, "0.05"),
+                (306540978878428895533, 42566087216, "0.1"),
+                (766352447196072238832, 68612592162, "0.25"),
+                (1532704894392144477665, 87977291934, "0.5"),
+                (2452327831027431164264, 99626097806, "0.8"),
+                (2912139299345074507563, 103529306006, "0.95"),
+                (3065409788784288955330, 104658453324, "1"),
+            ],
+        },
+    ]
+    names = ["a", "b", "c", "d"]
+    for pool in mixed_pools:
+        coins = [
+            {"token": token, "balance": balance, "rate": "0"}
+            for token, balance in zip(names, pool["balances"])
+        ]
+        state = {
+            "shape": "curve",
+            "crypto": False,
+            "amp": pool["amp"],
+            "fee": pool["fee"],
+            "coins": coins,
+        }
+        direction = _direction(pool["samples"], pool["token_in"], pool["token_out"])
+        sample_rows = [(x, y) for x, y, _fraction in pool["samples"]]
+        coin_in = index_of(names, pool["token_in"])
+        coin_out = index_of(names, pool["token_out"])
+        if coin_in is None or coin_out is None:
+            raise AssertionError("mixed index")
+        got = stable_mixed_candidate(state, coin_in, coin_out, direction, sample_rows)
+        if got is None or got[0] > 0:
+            raise AssertionError(got)
+        choice = choose(state, direction, sample_rows)
+        if choice is None or choice[1] != "stable" or choice[0] > got[0]:
+            raise AssertionError(choice)
+        spiked = [
+            (x, y * 2 if fraction in HOLD_FRACTIONS else y, fraction)
+            for x, y, fraction in pool["samples"]
+        ]
+        if (
+            stable_mixed_candidate(
+                state,
+                coin_in,
+                coin_out,
+                _direction(spiked, pool["token_in"], pool["token_out"]),
+                [(x, y) for x, y, _fraction in spiked],
+            )
+            is not None
+        ):
+            raise AssertionError("mixed precision holdout spike survived")
 
 
 def main(argv: list[str]) -> int:

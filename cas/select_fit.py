@@ -17,7 +17,9 @@ fractions 0.25 and 0.8, left out of the knots, stay within 10 basis
 points. A three-coin gamma pool whose stored amplification is unusable, and a
 stable pool whose flat fee misses, get the same test: the extra
 parameter is chosen from the other samples and kept only when those
-two fractions stay within 10 basis points.
+two fractions stay within 10 basis points. The balance ratio stays
+near 1 unless that still misses, and then it may run from one half
+to double. A stable balancer pool uses that wider ratio the same way.
 """
 
 from __future__ import annotations
@@ -514,15 +516,25 @@ def crypto3_fit_candidate(state: dict, i: int, j: int, direction: dict, rows: li
     return score, predict
 
 
-def _stable_scale_at(xp, amp, i, j, fee, rates, which, ppm, rows):
+def _stable_scale_at(
+    xp, amp, i, j, fee, rates, which, ppm, rows, denom=FEE_1E10, fee_on_input=False
+):
     scaled = list(xp)
     scaled[which] = scaled[which] * ppm // 10000
 
     def predict(dx: int, which: int = which, ppm: int = ppm) -> int | None:
+        if fee_on_input:
+            paid = dx * ppm // 10000 if which == i else dx
+            dy = stable_swap_out(scaled, amp, i, j, paid, fee, denom, True, 0)
+            if dy is None:
+                return None
+            if which == j:
+                dy = dy * 10000 // ppm
+            return dy
         paid = dx if rates[i] == 0 else dx * rates[i] // WAD
         if which == i:
             paid = paid * ppm // 10000
-        dy = stable_swap_out(scaled, amp, i, j, paid, fee, FEE_1E10, False, 0)
+        dy = stable_swap_out(scaled, amp, i, j, paid, fee, denom, False, 0)
         if dy is None:
             return None
         if which == j:
@@ -534,11 +546,142 @@ def _stable_scale_at(xp, amp, i, j, fee, rates, which, ppm, rows):
     return worst_bps(predict, rows), predict
 
 
-def stable_scale_candidate(state: dict, i: int, j: int, direction: dict, rows: list[tuple[int, int]]):
-    """One coin's balance scaled by a ratio near 1, kept only when the holdout passes.
+def _scale_window(
+    xp,
+    amp,
+    i,
+    j,
+    fee,
+    rates,
+    target,
+    anchors,
+    lo,
+    hi,
+    steps,
+    stop_gap,
+    denom,
+    fee_on_input,
+    prefer_left,
+):
+    """Lowest training score in one ratio window. Stops at 10 basis points."""
+    best: tuple[int, int, int] | None = None
 
-    A stored rate of zero leaves the coins unscaled. A ratio a little away
-    from 1 corrects a price that is flat across the small trades.
+    def take(which: int, ppm: int) -> None:
+        nonlocal best
+        score, _predict = _stable_scale_at(
+            xp, amp, i, j, fee, rates, which, ppm, target, denom, fee_on_input
+        )
+        if score is None:
+            return
+        if best is None or score < best[0]:
+            best = (score, which, ppm)
+
+    for which in (i, j):
+        for ppm in anchors:
+            take(which, ppm)
+            if best is not None and best[0] <= 10:
+                return best
+        left, right = lo, hi
+        for _step in range(steps):
+            if best is not None and best[0] <= 10:
+                return best
+            if right - left < stop_gap:
+                break
+            first = left + (right - left) // 3
+            second = right - (right - left) // 3
+            left_score, _left = _stable_scale_at(
+                xp, amp, i, j, fee, rates, which, first, target, denom, fee_on_input
+            )
+            right_score, _right = _stable_scale_at(
+                xp, amp, i, j, fee, rates, which, second, target, denom, fee_on_input
+            )
+            if left_score is None and right_score is None:
+                break
+            left_better = right_score is None or (
+                left_score is not None
+                and (left_score <= right_score if prefer_left else left_score < right_score)
+            )
+            if left_better:
+                right = second
+                if left_score is not None and (best is None or left_score < best[0]):
+                    best = (left_score, which, first)
+            else:
+                left = first
+                if right_score is not None and (best is None or right_score < best[0]):
+                    best = (right_score, which, second)
+    return best
+
+
+def _finish_scale(best, xp, amp, i, j, fee, rates, hold, rows, denom, fee_on_input):
+    if best is None or best[0] > 10:
+        return None
+    _train_score, which, ppm = best
+    if hold:
+        hold_score, _hold_predict = _stable_scale_at(
+            xp, amp, i, j, fee, rates, which, ppm, hold, denom, fee_on_input
+        )
+        if hold_score is None or hold_score > 10:
+            return None
+    score, predict = _stable_scale_at(
+        xp, amp, i, j, fee, rates, which, ppm, rows, denom, fee_on_input
+    )
+    if score is None or score > 10:
+        return None
+    return score, predict
+
+
+_NEAR_ANCHORS = (10000, 9800, 10200, 9600, 10400, 9400, 10600, 9000, 11000)
+_WIDE_ANCHORS = (8000, 12000, 7000, 13000, 6000, 15000, 5000, 20000)
+
+
+def _scale_candidate(xp, amp, i, j, fee, rates, direction, rows, denom, fee_on_input):
+    train, hold = _split_holdout(direction)
+    target = train if len(train) >= 2 else rows
+    narrow = _scale_window(
+        xp,
+        amp,
+        i,
+        j,
+        fee,
+        rates,
+        target,
+        _NEAR_ANCHORS,
+        9000,
+        11000,
+        18,
+        5,
+        denom,
+        fee_on_input,
+        False,
+    )
+    accepted = _finish_scale(narrow, xp, amp, i, j, fee, rates, hold, rows, denom, fee_on_input)
+    if accepted is not None:
+        return accepted
+    wide = _scale_window(
+        xp,
+        amp,
+        i,
+        j,
+        fee,
+        rates,
+        target,
+        _WIDE_ANCHORS,
+        5000,
+        20000,
+        22,
+        8,
+        denom,
+        fee_on_input,
+        True,
+    )
+    return _finish_scale(wide, xp, amp, i, j, fee, rates, hold, rows, denom, fee_on_input)
+
+
+def stable_scale_candidate(state: dict, i: int, j: int, direction: dict, rows: list[tuple[int, int]]):
+    """One coin's balance scaled, kept only when the holdout passes.
+
+    A stored rate of zero leaves the coins unscaled. The ratio stays near 1
+    unless that window misses. It then runs from one half to double.
     """
     coins = state["coins"]
     amp = amount(state.get("amp")) or 0
@@ -552,63 +695,7 @@ def stable_scale_candidate(state: dict, i: int, j: int, direction: dict, rows: l
     xp = []
     for balance, rate in zip(balances, rates):
         xp.append(balance if rate == 0 else balance * rate // WAD)
-    train, hold = _split_holdout(direction)
-    target = train if len(train) >= 2 else rows
-    best: tuple[int, int, int] | None = None
-    anchors = (10000, 9800, 10200, 9600, 10400, 9400, 10600, 9000, 11000)
-
-    def take(which: int, ppm: int) -> None:
-        nonlocal best
-        score, _predict = _stable_scale_at(xp, amp, i, j, fee, rates, which, ppm, target)
-        if score is None:
-            return
-        if best is None or score < best[0]:
-            best = (score, which, ppm)
-
-    for which in (i, j):
-        for ppm in anchors:
-            take(which, ppm)
-            if best is not None and best[0] <= 10:
-                break
-        if best is not None and best[0] <= 10:
-            break
-        left, right = 9000, 11000
-        for _step in range(18):
-            if best is not None and best[0] <= 10:
-                break
-            if right - left < 5:
-                break
-            first = left + (right - left) // 3
-            second = right - (right - left) // 3
-            left_score, _left = _stable_scale_at(
-                xp, amp, i, j, fee, rates, which, first, target
-            )
-            right_score, _right = _stable_scale_at(
-                xp, amp, i, j, fee, rates, which, second, target
-            )
-            if left_score is None and right_score is None:
-                break
-            if right_score is None or (left_score is not None and left_score < right_score):
-                right = second
-                if left_score is not None and (best is None or left_score < best[0]):
-                    best = (left_score, which, first)
-            else:
-                left = first
-                if right_score is not None and (best is None or right_score < best[0]):
-                    best = (right_score, which, second)
-    if best is None or best[0] > 10:
-        return None
-    _train_score, which, ppm = best
-    if hold:
-        hold_score, _hold_predict = _stable_scale_at(
-            xp, amp, i, j, fee, rates, which, ppm, hold
-        )
-        if hold_score is None or hold_score > 10:
-            return None
-    score, predict = _stable_scale_at(xp, amp, i, j, fee, rates, which, ppm, rows)
-    if score is None or score > 10:
-        return None
-    return score, predict
+    return _scale_candidate(xp, amp, i, j, fee, rates, direction, rows, FEE_1E10, False)
 
 
 def through_sample_candidates(direction: dict, rows: list[tuple[int, int]]):
@@ -746,6 +833,23 @@ def balancer_stable_candidate(state: dict, i: int, j: int, rows: list[tuple[int,
     return best_over(len(balances), choices, evaluate)
 
 
+def balancer_scale_candidate(state: dict, i: int, j: int, direction: dict, rows: list[tuple[int, int]]):
+    """Scale one stable balancer balance from one half to double.
+
+    Kept only when fractions 0.25 and 0.8 stay within 10 basis points.
+    The fee stays on the input, on the same denominator as the unscaled quote.
+    """
+    balances = [amount(item) or 0 for item in state.get("balances") or []]
+    amp_word = amount(state.get("amp")) or 0
+    precision = amount(state.get("amp_precision")) or 1
+    fee = amount(state.get("fee")) or 0
+    if precision <= 0 or amp_word <= 0 or fee > WAD or any(balance <= 0 for balance in balances):
+        return None
+    amp = amp_word // precision
+    rates = [0] * len(balances)
+    return _scale_candidate(balances, amp, i, j, fee, rates, direction, rows, WAD, True)
+
+
 def bin_candidate(state: dict, direction: dict, rows: list[tuple[int, int]]):
     reference = amount(state.get("reference_x64")) or 0
     if reference <= 0:
@@ -803,6 +907,7 @@ def choose(state: dict, direction: dict, rows: list[tuple[int, int]]) -> tuple[i
     found: list[tuple[int, int, str]] = []
     fit_three: tuple[int, int] | None = None
     fit_stable: tuple[int, int] | None = None
+    fit_balancer: tuple[int, int] | None = None
     if shape == "constant_product":
         consider(found, "product", product_candidate(state, direction, rows))
     elif shape == "concentrated":
@@ -841,7 +946,10 @@ def choose(state: dict, direction: dict, rows: list[tuple[int, int]]) -> tuple[i
             j = index_of(typed, direction.get("token_out"))
             if i is not None and j is not None and i != j:
                 if state.get("stable"):
-                    consider(found, "balancer-stable", balancer_stable_candidate(state, i, j, rows))
+                    stored_bal = balancer_stable_candidate(state, i, j, rows)
+                    consider(found, "balancer-stable", stored_bal)
+                    if stored_bal is None or stored_bal[0] > 10:
+                        fit_balancer = (i, j)
                 else:
                     consider(found, "weighted", weighted_candidate(state, i, j, rows))
     elif shape == "metric":
@@ -861,6 +969,12 @@ def choose(state: dict, direction: dict, rows: list[tuple[int, int]]) -> tuple[i
                 found,
                 "stable",
                 stable_scale_candidate(state, fit_stable[0], fit_stable[1], direction, rows),
+            )
+        if fit_balancer is not None and not any(score <= 10 for score, _rank, _name in found):
+            consider(
+                found,
+                "balancer-stable",
+                balancer_scale_candidate(state, fit_balancer[0], fit_balancer[1], direction, rows),
             )
     if not found:
         return None
@@ -1049,6 +1163,80 @@ def selector_self_check() -> None:
     rejected = choose(blank, spiked, spiked_rows)
     if rejected is not None:
         raise AssertionError(rejected)
+
+    # The input balance is 1.5 times the stored balance. That sits outside
+    # the near-1 window and inside one half to double.
+    stored = 10**22
+    amp = 100
+    ppm_true = 15000
+    true_xp = [stored * ppm_true // 10000, stored]
+
+    def true_out(dx: int) -> int | None:
+        paid = dx * ppm_true // 10000
+        return stable_swap_out(true_xp, amp, 0, 1, paid, 0, FEE_1E10, False, 0)
+
+    wide_samples = []
+    for fraction, dx in (
+        ("0.1", stored // 50),
+        ("0.25", stored // 10),
+        ("0.5", stored // 3),
+        ("0.8", stored // 2),
+        ("1", stored * 4 // 5),
+    ):
+        quoted = true_out(dx)
+        if quoted is None or quoted <= 0:
+            raise AssertionError((fraction, quoted))
+        wide_samples.append((dx, quoted, fraction))
+    wide_state = {
+        "shape": "curve",
+        "crypto": False,
+        "amp": str(amp),
+        "fee": "0",
+        "coins": [
+            {"token": "a", "balance": str(stored), "rate": "0"},
+            {"token": "b", "balance": str(stored), "rate": "0"},
+        ],
+    }
+    wide_rows = [(x, y) for x, y, _fraction in wide_samples]
+    wide_dir = _direction(wide_samples, "a", "b")
+    wide_got = stable_scale_candidate(wide_state, 0, 1, wide_dir, wide_rows)
+    if wide_got is None or wide_got[0] > 10:
+        raise AssertionError(wide_got)
+    chosen_wide = choose(wide_state, wide_dir, wide_rows)
+    if chosen_wide is None or chosen_wide[0] > 10:
+        raise AssertionError(chosen_wide)
+
+    def bal_out(dx: int) -> int | None:
+        paid = dx * ppm_true // 10000
+        return stable_swap_out(true_xp, amp, 0, 1, paid, 0, WAD, True, 0)
+
+    bal_samples = []
+    for fraction, dx in (
+        ("0.1", stored // 50),
+        ("0.25", stored // 10),
+        ("0.5", stored // 3),
+        ("0.8", stored // 2),
+        ("1", stored * 4 // 5),
+    ):
+        quoted = bal_out(dx)
+        if quoted is None or quoted <= 0:
+            raise AssertionError((fraction, quoted))
+        bal_samples.append((dx, quoted, fraction))
+    bal_state = {
+        "shape": "balancer",
+        "stable": True,
+        "amp": "1000",
+        "amp_precision": "10",
+        "fee": "0",
+        "balances": [str(stored), str(stored)],
+        "weights": [],
+        "tokens": ["a", "b"],
+    }
+    bal_rows = [(x, y) for x, y, _fraction in bal_samples]
+    bal_dir = _direction(bal_samples, "a", "b")
+    bal_got = balancer_scale_candidate(bal_state, 0, 1, bal_dir, bal_rows)
+    if bal_got is None or bal_got[0] > 10:
+        raise AssertionError(bal_got)
 
 
 def main(argv: list[str]) -> int:

@@ -48,7 +48,11 @@ added. The wave is chosen on the training rows. When a stable quote
 is already within a few percent, the fee, a small balance scale, and
 the off-peg multiplier are refit on the training rows. A second wave
 lets the knee move farther from the opening slope. That minimum is
-kept beside the nearer knee, on the same holdout.
+kept beside the nearer knee, on the same holdout. When the stored
+three-coin amplification still misses, the decimal alignment and the
+amplification are chosen so each scaled reserve lies on the stored
+invariant. Gamma stays at its stored value. Fractions 0.25 and 0.8
+are scored only after that choice.
 """
 
 from __future__ import annotations
@@ -59,15 +63,18 @@ import sys
 from collections import Counter, defaultdict
 from decimal import Decimal, localcontext
 from fractions import Fraction
+from itertools import product
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from pool_quote import (
+    A_MULTIPLIER,
     DUST,
     FEE_1E10,
     PRECISIONS,
     WAD,
+    crypto_y3,
     added_residual,
     bin_out,
     chord_quote,
@@ -546,6 +553,186 @@ def crypto3_fit_candidate(state: dict, i: int, j: int, direction: dict, rows: li
             return None
     score, predict = _crypto3_at(
         balances, scales, ann, gamma, d, i, j, prec, mid, out_fee, fee_gamma, rows
+    )
+    if score is None or score > 10:
+        return None
+    return score, predict
+
+
+# A solved reserve more than one part in a million away is not on the invariant.
+_CONSIST_REL = 10**6
+
+
+def _scaled_xp(balances, precs, scales):
+    return [
+        balances[0] * precs[0],
+        balances[1] * scales[0] // WAD * precs[1],
+        balances[2] * scales[1] // WAD * precs[2],
+    ]
+
+
+def _reserve_gap(ann: int, gamma: int, d: int, xp: list[int]):
+    """Total absolute miss, then the worst relative miss in parts per trillion."""
+    total = 0
+    worst = 0
+    for i in range(3):
+        y = crypto_y3(ann, gamma, xp, d, i)
+        if y is None or xp[i] <= 0:
+            return None
+        gap = abs(y - xp[i])
+        total += gap
+        rel = gap * 10**12 // xp[i]
+        if rel > worst:
+            worst = rel
+    return total, worst
+
+
+def _search_consistent_ann(gamma: int, d: int, xp: list[int], stored_amp: int):
+    """Amplification that puts the scaled reserves on the stored invariant.
+
+    The labels are not read. A coarse search minimizes the worst relative
+    miss, then a local search minimizes the total absolute miss.
+    """
+    best: tuple[int, int, int] | None = None
+
+    def take(ann: int) -> None:
+        nonlocal best
+        if ann < _MIN_ANN or ann > _MAX_ANN:
+            return
+        got = _reserve_gap(ann, gamma, d, xp)
+        if got is None:
+            return
+        total, rel = got
+        if best is None or rel < best[0] or (rel == best[0] and total < best[1]):
+            best = (rel, total, ann)
+
+    for ann in _ANN_ANCHORS:
+        take(ann)
+    for factor in (1, 27, A_MULTIPLIER, 27 * A_MULTIPLIER):
+        take(stored_amp * factor)
+    left, right = _MIN_ANN, _MAX_ANN
+    for _step in range(28):
+        if right - left < max(right // 500, 4):
+            break
+        first = left + (right - left) // 3
+        second = right - (right - left) // 3
+        left_gap = _reserve_gap(first, gamma, d, xp)
+        right_gap = _reserve_gap(second, gamma, d, xp)
+        left_rel = None if left_gap is None else left_gap[1]
+        right_rel = None if right_gap is None else right_gap[1]
+        if left_rel is None and right_rel is None:
+            break
+        if right_rel is None or (left_rel is not None and left_rel <= right_rel):
+            right = second
+            take(first)
+        else:
+            left = first
+            take(second)
+    if best is None:
+        return None
+    ann = best[2]
+    span = max(ann // 20, 20)
+    left = max(_MIN_ANN, ann - span)
+    right = min(_MAX_ANN, ann + span)
+    for _step in range(24):
+        if right - left < 4:
+            break
+        first = left + (right - left) // 3
+        second = right - (right - left) // 3
+        left_gap = _reserve_gap(first, gamma, d, xp)
+        right_gap = _reserve_gap(second, gamma, d, xp)
+        left_total = None if left_gap is None else left_gap[0]
+        right_total = None if right_gap is None else right_gap[0]
+        if left_total is None and right_total is None:
+            break
+        if right_total is None or (left_total is not None and left_total <= right_total):
+            right = second
+            take(first)
+        else:
+            left = first
+            take(second)
+    return best
+
+
+def _crypto3_prec_at(
+    balances, scales, ann, gamma, d, i, j, precs, mid, out_fee, fee_gamma, rows
+):
+    def predict(dx: int, ann: int = ann, precs=precs) -> int | None:
+        return crypto3_out(
+            balances,
+            precs,
+            scales,
+            ann,
+            gamma,
+            d,
+            i,
+            j,
+            dx,
+            mid,
+            out_fee,
+            fee_gamma,
+        )
+
+    return worst_bps(predict, rows), predict
+
+
+def crypto3_consistent_candidate(
+    state: dict, i: int, j: int, direction: dict, rows: list[tuple[int, int]]
+):
+    """Three-coin quote whose reserves sit on the stored invariant.
+
+    The stored amplification can be unread, and one precision for every
+    coin leaves the reserves off the invariant. The precision triple is
+    the tightest scaled reserves. The amplification is the one that makes
+    solving any coin return that coin's scaled reserve. Gamma is not
+    moved. Fractions 0.25 and 0.8 are scored only after that choice.
+    """
+    gamma = amount(state.get("gamma")) or 0
+    d = amount(state.get("d")) or 0
+    coins = state["coins"]
+    if gamma <= 0 or d <= 0 or gamma > 10**20 or len(coins) != 3:
+        return None
+    scales = (
+        amount(coins[0].get("price_scale")) or 0,
+        amount(coins[1].get("price_scale")) or 0,
+    )
+    if scales[0] <= 0 or scales[1] <= 0 or scales[0] > 10**40 or scales[1] > 10**40:
+        return None
+    balances = [amount(coin.get("balance")) or 0 for coin in coins]
+    if any(balance <= 0 for balance in balances):
+        return None
+    stored_amp = amount(state.get("amp")) or 0
+    ranked = []
+    for precs in product(PRECISIONS, repeat=3):
+        xp = _scaled_xp(balances, precs, scales)
+        if any(value <= 0 for value in xp):
+            continue
+        ranked.append((max(xp) * 1000 // min(xp), precs, xp))
+    ranked.sort()
+    best = None
+    for _spread, precs, xp in ranked[:4]:
+        found = _search_consistent_ann(gamma, d, xp, stored_amp)
+        if found is None or found[0] > _CONSIST_REL:
+            continue
+        rel, total, ann = found
+        if best is None or rel < best[0] or (rel == best[0] and total < best[1]):
+            best = (rel, total, ann, precs)
+    if best is None:
+        return None
+    _rel, _total, ann, precs = best
+    mid = amount(state.get("mid_fee")) or amount(state.get("fee")) or 0
+    out_fee = amount(state.get("out_fee")) or mid
+    fee_gamma = amount(state.get("fee_gamma")) or 0
+    train, hold = _split_holdout(direction)
+    if hold:
+        hold_score, _hold_predict = _crypto3_prec_at(
+            balances, scales, ann, gamma, d, i, j, precs, mid, out_fee, fee_gamma, hold
+        )
+        if hold_score is None or hold_score > 10:
+            return None
+    scored = rows if rows else train
+    score, predict = _crypto3_prec_at(
+        balances, scales, ann, gamma, d, i, j, precs, mid, out_fee, fee_gamma, scored
     )
     if score is None or score > 10:
         return None
@@ -2210,6 +2397,13 @@ def choose(state: dict, direction: dict, rows: list[tuple[int, int]]) -> tuple[i
                 "three-coin",
                 crypto3_fit_candidate(state, fit_three[0], fit_three[1], direction, rows),
             )
+            consider(
+                found,
+                "three-coin",
+                crypto3_consistent_candidate(
+                    state, fit_three[0], fit_three[1], direction, rows
+                ),
+            )
         if fit_stable is not None:
             consider(
                 found,
@@ -3102,6 +3296,118 @@ def selector_self_check() -> None:
             is not None
         ):
             raise AssertionError("wide knee holdout spike survived")
+
+    # Stored amplification is unread, or it is the small factor rather than
+    # the invariant's amplification. The reserves pick the alignment.
+    # Doubling the held-out sizes must be rejected.
+    consistent_pools = [
+        {
+            "gamma": "126562100000000",
+            "amp": "0",
+            "d": "12815659946462930322364730",
+            "mid_fee": "207000",
+            "out_fee": "69314000",
+            "fee_gamma": "4920000000000",
+            "balances": (
+                "4285099268118",
+                "5613714639",
+                "1914246883653147602242",
+            ),
+            "scales": (
+                "75737331428183937831170",
+                "2235286570743132532000",
+                "0",
+            ),
+            "token_in": "c",
+            "token_out": "a",
+            "samples": [
+                (191424688365314760, 425648398, "0.0001"),
+                (1914246883653147602, 4256127463, "0.001"),
+                (19142468836531476022, 42429340539, "0.01"),
+                (95712344182657380112, 205026346100, "0.05"),
+                (191424688365314760224, 390878874549, "0.1"),
+                (478561720913286900560, 857784758655, "0.25"),
+                (957123441826573801121, 1427014660772, "0.5"),
+                (1531397506922518081793, 1900545379336, "0.8"),
+                (1818534539470490222129, 2082496851463, "0.95"),
+                (1914246883653147602242, 2137063828523, "1"),
+            ],
+        },
+        {
+            "gamma": "69999999999999",
+            "amp": "3645",
+            "d": "289349234090331792140547",
+            "mid_fee": "4000000",
+            "out_fee": "40000000",
+            "fee_gamma": "10000000000000000",
+            "balances": (
+                "91751712394",
+                "125226144",
+                "42599448406198332507",
+            ),
+            "scales": (
+                "78767292027298630679712",
+                "2324095769479075828124",
+                "0",
+            ),
+            "token_in": "b",
+            "token_out": "c",
+            "samples": [
+                (12522, 4247424573662904, "0.0001"),
+                (125226, 42457482330770066, "0.001"),
+                (1252261, 422682754539822034, "0.01"),
+                (6261307, 2059617153289795134, "0.05"),
+                (12522614, 3946195433388600664, "0.1"),
+                (31306536, 8664432804945539603, "0.25"),
+                (62613072, 14386343500120694926, "0.5"),
+                (100180915, 19128341414405320511, "0.8"),
+                (118964836, 20946575943919077096, "0.95"),
+                (125226144, 21491455947841976087, "1"),
+            ],
+        },
+    ]
+    for pool in consistent_pools:
+        coins = []
+        for token, balance, scale in zip("abc", pool["balances"], pool["scales"]):
+            coins.append({"token": token, "balance": balance, "price_scale": scale, "rate": "0"})
+        state = {
+            "shape": "curve",
+            "crypto": True,
+            "gamma": pool["gamma"],
+            "amp": pool["amp"],
+            "d": pool["d"],
+            "mid_fee": pool["mid_fee"],
+            "out_fee": pool["out_fee"],
+            "fee_gamma": pool["fee_gamma"],
+            "coins": coins,
+        }
+        direction = _direction(pool["samples"], pool["token_in"], pool["token_out"])
+        sample_rows = [(x, y) for x, y, _fraction in pool["samples"]]
+        coin_in = index_of(["a", "b", "c"], pool["token_in"])
+        coin_out = index_of(["a", "b", "c"], pool["token_out"])
+        if coin_in is None or coin_out is None:
+            raise AssertionError("consistent index")
+        got = crypto3_consistent_candidate(state, coin_in, coin_out, direction, sample_rows)
+        if got is None or got[0] > 2:
+            raise AssertionError(got)
+        choice = choose(state, direction, sample_rows)
+        if choice is None or choice[1] != "three-coin" or choice[0] > got[0]:
+            raise AssertionError(choice)
+        spiked = [
+            (x, y * 2 if fraction in HOLD_FRACTIONS else y, fraction)
+            for x, y, fraction in pool["samples"]
+        ]
+        if (
+            crypto3_consistent_candidate(
+                state,
+                coin_in,
+                coin_out,
+                _direction(spiked, pool["token_in"], pool["token_out"]),
+                [(x, y) for x, y, _fraction in spiked],
+            )
+            is not None
+        ):
+            raise AssertionError("consistent holdout spike survived")
 
 
 def main(argv: list[str]) -> int:

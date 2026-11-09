@@ -2,10 +2,10 @@
 """Integer quotes for one pool direction.
 
 Amounts stay integers. A quote is the output of one exact input. The
-formulas are the pool curves: constant product, the stable invariant,
-the two-coin gamma invariant, the two-coin flat invariant, the
-three-coin gamma invariant, a concentrated tick walk, a weighted
-power, and the current bin of a binned book.
+formulas are the pool curves: constant product, the stable invariant
+with a flat or off-peg fee, the two-coin gamma invariant, the two-coin
+flat invariant, the three-coin gamma invariant, a concentrated tick
+walk, a weighted power, and the current bin of a binned book.
 
 Decimal scaling is a small search. Some snapshots store raw token
 amounts, and the invariant is written in a shared unit. The search
@@ -159,6 +159,25 @@ def stable_y(i: int, j: int, x: int, xp: list[int], amp: int, d: int) -> int | N
     return None
 
 
+def dynamic_fee(xpi: int, xpj: int, fee: int, multiplier: int, fee_denom: int) -> int:
+    """Fee that rises toward `multiplier / fee_denom` times `fee` as the pool depegs.
+
+    At balance the result is `fee`. `multiplier` is in the same units as
+    `fee_denom`. A multiplier at or below `fee_denom` leaves the fee flat.
+    """
+    if multiplier <= fee_denom or fee <= 0 or xpi < 0 or xpj < 0:
+        return fee
+    total = xpi + xpj
+    if total <= 0:
+        return fee
+    squared = total * total
+    product = (multiplier - fee_denom) * 4 * xpi * xpj
+    denom = product // squared + fee_denom
+    if denom <= 0:
+        return fee
+    return multiplier * fee // denom
+
+
 def stable_swap_out(
     xp: list[int],
     amp: int,
@@ -168,11 +187,13 @@ def stable_swap_out(
     fee: int,
     fee_denom: int,
     fee_on_input: bool,
+    offpeg: int = 0,
 ) -> int | None:
     """Stable output in the same units as `xp`.
 
     The fee is either withheld from the input before the invariant, or
-    taken from the output after it.
+    taken from the output after it. `offpeg` above `fee_denom` raises the
+    output fee when the reserves are apart. It has no effect on an input fee.
     """
     if dx < 0 or fee < 0 or fee_denom <= 0 or fee > fee_denom:
         return None
@@ -187,7 +208,19 @@ def stable_swap_out(
         return None
     dy = xp[j] - y - 1
     if not fee_on_input and fee:
-        dy = dy * (fee_denom - fee) // fee_denom
+        used = fee
+        if offpeg > fee_denom:
+            used = dynamic_fee(
+                (xp[i] + xp[i] + paid) // 2,
+                (xp[j] + y) // 2,
+                fee,
+                offpeg,
+                fee_denom,
+            )
+        taken = dy * used // fee_denom
+        if taken >= dy:
+            return 0
+        dy -= taken
     return dy
 
 
@@ -863,6 +896,10 @@ def self_check() -> None:
     )
     if flat_root != 471798109549896825012548:
         raise AssertionError(flat_root)
+    if dynamic_fee(1, 1, 10, 500, 100) != 10:
+        raise AssertionError(dynamic_fee(1, 1, 10, 500, 100))
+    if dynamic_fee(1, 100, 10, 500, 100) != 43:
+        raise AssertionError(dynamic_fee(1, 100, 10, 500, 100))
 
 
 if __name__ == "__main__":

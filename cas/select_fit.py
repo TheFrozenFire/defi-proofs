@@ -159,6 +159,11 @@ def best_over(n: int, choices: list[tuple[int, ...]], evaluate):
     return best
 
 
+# The snapshot does not store an off-peg multiplier. These are the
+# multiples of the fee denominator tried when the flat fee misses.
+OFFPEG = tuple(FEE_1E10 * k for k in (2, 5, 10, 20, 50, 100, 200, 500, 1000))
+
+
 def stable_candidate(state: dict, i: int, j: int, rows: list[tuple[int, int]]):
     coins = state["coins"]
     amp = amount(state.get("amp")) or 0
@@ -171,7 +176,7 @@ def stable_candidate(state: dict, i: int, j: int, rows: list[tuple[int, int]]):
         return None
     choices = [PRECISIONS if rate in (0, WAD) else (1,) for rate in rates]
 
-    def evaluate(precs: tuple[int, ...]):
+    def evaluate(precs: tuple[int, ...], offpeg: int):
         xp: list[int] = []
         for balance, rate, prec in zip(balances, rates, precs):
             if rate == 0:
@@ -179,12 +184,12 @@ def stable_candidate(state: dict, i: int, j: int, rows: list[tuple[int, int]]):
             else:
                 xp.append(balance * rate // WAD * prec)
 
-        def predict(dx: int) -> int | None:
+        def predict(dx: int, offpeg: int = offpeg) -> int | None:
             if rates[i] == 0:
                 dxp = dx * precs[i]
             else:
                 dxp = dx * rates[i] // WAD * precs[i]
-            dy = stable_swap_out(xp, amp, i, j, dxp, fee, FEE_1E10, False)
+            dy = stable_swap_out(xp, amp, i, j, dxp, fee, FEE_1E10, False, offpeg)
             if dy is None:
                 return None
             if rates[j] == 0:
@@ -196,7 +201,19 @@ def stable_candidate(state: dict, i: int, j: int, rows: list[tuple[int, int]]):
             return None
         return score, predict
 
-    return best_over(len(coins), choices, evaluate)
+    flat = best_over(len(coins), choices, lambda precs: evaluate(precs, 0))
+    if fee == 0 or (flat is not None and flat[0] <= 10):
+        return flat
+    best = flat
+    for offpeg in OFFPEG:
+        got = best_over(len(coins), choices, lambda precs, offpeg=offpeg: evaluate(precs, offpeg))
+        if got is None:
+            continue
+        if best is None or got[0] < best[0]:
+            best = got
+        if best is not None and best[0] <= 10:
+            return best
+    return best
 
 
 def crypto2_candidate(state: dict, i: int, j: int, rows: list[tuple[int, int]]):

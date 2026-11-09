@@ -28,11 +28,13 @@ The census in this file was produced by `cas/select_fit.py` on the dump dated 20
 
 `_worst_rel` is the exact worst `Fraction(gap, label)` on the same dust rule. It returns `None` when a prediction is missing, negative, or smaller than the prediction at the previous sample. The cap searches and the fee refinement minimize this exact value. Two quotes with the same floored basis-point score are not a tie there. Equal floored scores can sit on a plateau of the integer score while the exact error still moves.
 
-A kept through-sample or fitted quote also has to be non-decreasing on the labeled inputs. `_accept_cap` applies that test after the holdout gate. Do not ship a decreasing quote.
+`_accept_cap` rejects a decreasing quote, and the cap searches and the fee refinement go through it. `worst_bps` does not, so the structural quote, the endpoint hyperbola, and a through-sample chord can be the kept name on labels that fall. Those directions stay outside the bar. Putting the same decreasing-quote test inside `worst_bps` changes that census: the directions with no increasing quote lose the name they currently keep.
+
+The bar is that closeness. `rocq/fit/` proves properties of an increasing concave quote, and `rocq/fit/Minorant.v` proves there is no greatest increasing concave curve under a label set once a secant rises. The selector does not search for that curve. A quote that bows above the chord between two labels is kept when its basis-point score is the best. Concavity is not a second gate.
 
 ## How `choose` picks
 
-`consider` records `(score, RANK[name], name)`. `choose` returns the minimum. Lower score wins. On a tie, lower rank wins.
+`consider` records `(score, RANK[name], name)`. `choose` returns the minimum. Lower score wins. On a tie, lower rank wins. Every cap shares the name `cap`, so two caps with the same score compare equal and the one considered first is kept. Reordering those calls changes a tie.
 
 | Name | Rank | When it is tried |
 |---|---|---|
@@ -285,5 +287,6 @@ On the 18:10 dump, with dust applied, every shape that has a labeled direction h
 - Leave the first-hit ternary path-dependent. Leave the leave-one-out objective as the worst knot.
 - Let `best_over` refuse a precision product above 64, and let `stable_mixed_candidate` cover the four-coin mixed alignments.
 - On the three-coin consistency search, leave gamma stored, include the `amp * 10000` anchor, and quote with `crypto3_out`.
-- Reject a decreasing cap. A cap above 10 basis points returns `None` and does not replace the structural score.
+- Reject a decreasing cap through `_accept_cap`. Leave `worst_bps` without that test.
+- A cap above 10 basis points returns `None` and does not replace the structural score.
 - The cubic interpolant and the cubic pool invariant stay different objects.

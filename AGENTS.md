@@ -30,6 +30,12 @@ Constant-product facts over `Z` already have a home there. This repo
 holds the idealized pool theory: exact rational arithmetic, cleared
 to polynomial statements over `Z`.
 
+New text uses the shape names (`constant_product`, `concentrated`,
+`curve`, `balancer`, `metric`) and the formula names in
+`cas/select_fit.py`. A venue, a product, or a deployment is not a
+name in this repo. The labeled-direction fitter is `docs/fit.md`.
+The directions still outside the bar are `docs/fit-error.md`.
+
 ## Core disciplines
 
 1. **Cross-confirm (≥2 tools that fail differently).** Every headline
@@ -43,10 +49,12 @@ to polynomial statements over `Z`.
    disclosed in the statement. Snapshot the baseline with the harness
    `print-assumptions` skill after a green build.
 
-3. **Model the real object.** Integer and modular reality, including
-   the rounding the production formula actually uses. A proof over
-   the reals that hides a floor is a proof about a different object.
-   The CAS witness reproduces that same operation.
+3. **Model the idealized identity.** A proof here is the
+   denominator-cleared polynomial over `Z`. Production rounding is
+   not a proof obligation. The floored quote is `cas/pool_quote.py`,
+   and a labeled direction is accepted by the basis-point bar in
+   `docs/fit.md`. A CAS witness checks the same identity the Rocq
+   file states.
 
 4. **State intent-derived properties, not only definitional ones.**
    "This function matches its defining formula" is definitional. "The

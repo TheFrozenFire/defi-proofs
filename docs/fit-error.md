@@ -26,7 +26,7 @@ Call `choose(state, direction, labels_of(direction))`. The returned `(score, nam
 
 The kept score is the minimum among candidates that returned. A logistic wave, a fillet, or a refinement whose training error is above 10 basis points returns `None` from `_accept_cap`. Its closeness is not the selector's error. Where a rejected candidate is close, the table says so in its own column.
 
-`worst_bps` accepts a quote that falls as the input grows. `_worst_rel` and `_accept_cap` reject one. A fit still has to be non-decreasing. For these labels the monotone test is: for every earlier sample `i` and later sample `j`, `label_i - tol_i <= label_j + tol_j`, with `tol = max(1000, label * 10 // 10000)`. When that fails, no non-decreasing quote can sit inside the band on every label.
+`worst_bps` accepts a quote that falls as the input grows, so a falling direction still receives a kept name. `_worst_rel` and `_accept_cap` reject a fall. A quote that passes the bar has to be non-decreasing. For these labels the test is: for every earlier sample `i` and later sample `j`, `label_i - tol_i <= label_j + tol_j`, with `tol = max(1000, label * 10 // 10000)`. When that fails, no non-decreasing quote can sit inside the band on every label.
 
 `price_drop` is `(y_first / x_first) / (y_last / x_last)` on the positive labels. A value below 1 means the average price rises. `early` is the output at the last positive sample whose input is at most the mid-span, divided by the final output. A value near 1 means the output has arrived by mid-size.
 

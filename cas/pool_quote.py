@@ -220,8 +220,12 @@ def cubic_quote(knots: list[tuple[int, int]]):
     return predict
 
 
-def _hermite(knots: list[tuple[int, int]]):
-    """Cubic Hermite through knots whose outputs may be negative."""
+def _hermite(knots: list[tuple[int, int]], alpha: int | Fraction = 1):
+    """Cubic Hermite through knots whose outputs may be negative.
+
+    `alpha` scales the tangents. One keeps the clamped slopes. Zero
+    uses a flat tangent at every knot.
+    """
     xs = [amount for amount, _out in knots]
     ys = [out for _amount, out in knots]
     count = len(xs)
@@ -251,6 +255,8 @@ def _hermite(knots: list[tuple[int, int]]):
             tangents[i] = three * delta
         if tangents[i + 1] / delta > three:
             tangents[i + 1] = three * delta
+    scale = Fraction(alpha)
+    tangents = [value * scale for value in tangents]
 
     def at(amount: int) -> Fraction:
         if amount <= xs[0]:
@@ -315,11 +321,12 @@ def residual_quote(knots: list[tuple[int, int]]):
     return predict
 
 
-def added_residual(base, knots: list[tuple[int, int]]):
+def added_residual(base, knots: list[tuple[int, int]], alpha: int | Fraction = 1):
     """`base` plus a cubic through the leftover at each knot.
 
     The leftover may be negative. Every knot is hit. Fewer than two
-    strictly increasing inputs has no cubic.
+    strictly increasing inputs has no cubic. `alpha` scales the
+    leftover tangents.
     """
     ordered: list[tuple[int, int]] = []
     for amount, out in sorted(knots):
@@ -337,7 +344,7 @@ def added_residual(base, knots: list[tuple[int, int]]):
         if pred is None:
             return None
         residual.append((amount, out - pred))
-    correction = _hermite(residual)
+    correction = _hermite(residual, alpha)
     if correction is None:
         return None
 

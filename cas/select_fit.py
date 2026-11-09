@@ -27,7 +27,8 @@ on that same holdout, beside the ratio search, and the closer output
 is kept. Fewer than two training knots leaves no leftover. A hyperbola
 leftover may also be scaled by a ratio near 1. That ratio minimizes
 leave-one-out error on the training knots, and the held-out fractions
-are scored only after the ratio is chosen.
+are scored only after the ratio is chosen. A second leftover cubic
+uses a flat tangent at every knot and the same holdout.
 """
 
 from __future__ import annotations
@@ -819,6 +820,28 @@ def base_residual_candidate(base, direction: dict, rows: list[tuple[int, int]]):
     return score, predict
 
 
+def flat_residual_candidate(base, direction: dict, rows: list[tuple[int, int]]):
+    """Leftover cubic with a flat tangent at every knot.
+
+    Kept only when fractions 0.25 and 0.8 stay within 10 basis points.
+    Fewer than two training knots leaves no cubic.
+    """
+    train, hold = _split_holdout(direction)
+    if len(train) < 2:
+        return None
+    predict = added_residual(base, train, 0)
+    if predict is None:
+        return None
+    if hold:
+        hold_score = worst_bps(predict, hold)
+        if hold_score is None or hold_score > 10:
+            return None
+    score = worst_bps(predict, rows)
+    if score is None or score > 10:
+        return None
+    return score, predict
+
+
 def _scaled_quote(maker, knots, ppm):
     base = maker(knots)
     if base is None:
@@ -1165,6 +1188,7 @@ def choose(state: dict, direction: dict, rows: list[tuple[int, int]]) -> tuple[i
             if got is None:
                 continue
             consider(found, "residual", base_residual_candidate(got[1], direction, rows))
+            consider(found, "residual", flat_residual_candidate(got[1], direction, rows))
         consider(found, "residual", scaled_residual_candidate(direction, rows))
         if fit_three is not None:
             consider(
@@ -1556,6 +1580,39 @@ def selector_self_check() -> None:
         raise AssertionError("scaled holdout spike survived")
     if scaled_residual_candidate(_direction(thin, "a", "b"), thin_rows) is not None:
         raise AssertionError("scaled thin train survived")
+
+    # Clamped leftover tangents miss by 12 basis points. Flat tangents stay
+    # within 10. The third number is the structural quote at that input.
+    flat_book = [
+        (14548, 2395240484, 2461420875, "0.0001"),
+        (145488, 10856634268, 11070063847, "0.001"),
+        (1454880, 66069602810, 67749161460, "0.01"),
+        (7274403, 211903794191, 215625141636, "0.05"),
+        (14548807, 297997313258, 301688177096, "0.1"),
+        (36372019, 395260737247, 397871903127, "0.25"),
+        (72744039, 443764316235, 445406024721, "0.5"),
+        (116390462, 465195596129, 466323721194, "0.8"),
+        (138213674, 471188786545, 472160474742, "0.95"),
+        (145488078, 472811276491, 473741935483, "1"),
+    ]
+    flat_table = {x: pred for x, _y, pred, _fraction in flat_book}
+
+    def ladder_base(amount: int, table: dict[int, int] = flat_table) -> int | None:
+        return table.get(amount)
+
+    flat_samples = [(x, y, fraction) for x, y, _pred, fraction in flat_book]
+    flat_rows = [(x, y) for x, y, _fraction in flat_samples]
+    flat_dir = _direction(flat_samples, "a", "b")
+    flat_train, _flat_hold = _split_holdout(flat_dir)
+    clamped = added_residual(ladder_base, flat_train, 1)
+    clamped_score = None if clamped is None else worst_bps(clamped, flat_rows)
+    if clamped_score is None or clamped_score <= 10:
+        raise AssertionError(clamped_score)
+    flat_got = flat_residual_candidate(ladder_base, flat_dir, flat_rows)
+    if flat_got is None or flat_got[0] > 10:
+        raise AssertionError(flat_got)
+    if flat_residual_candidate(identity, _direction(spiked_level, "a", "b"), spiked_rows) is not None:
+        raise AssertionError("flat holdout spike survived")
 
 
 def main(argv: list[str]) -> int:

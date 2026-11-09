@@ -10,6 +10,14 @@ scored by its worst relative error. A gap of at most 1000 raw units is
 not an error. The lowest score wins. A tie keeps the structural
 formula, which is defined between the samples, ahead of the hyperbola
 drawn through the smallest and largest labels.
+
+A chord, a monotone cubic, and a hyperbola plus the cubic leftover at
+the other knots pass through training knots. They are kept only when
+fractions 0.25 and 0.8, left out of the knots, stay within 10 basis
+points. A three-coin gamma pool whose stored amplification is unusable, and a
+stable pool whose flat fee misses, get the same test: the extra
+parameter is chosen from the other samples and kept only when those
+two fractions stay within 10 basis points.
 """
 
 from __future__ import annotations
@@ -28,14 +36,17 @@ from pool_quote import (
     PRECISIONS,
     WAD,
     bin_out,
+    chord_quote,
     concentrated_out,
     crypto2_out,
     crypto3_out,
     crypto_scale,
+    cubic_quote,
     flat_pair_out,
     flat_scale,
     hyperbola_out,
     product_out,
+    residual_quote,
     self_check,
     stable_swap_out,
     weighted_out,
@@ -54,7 +65,28 @@ RANK = {
     "balancer-stable": 7,
     "bins": 8,
     "hyperbola": 9,
+    "chord": 10,
+    "cubic": 11,
+    "residual": 12,
 }
+
+# Left out of a through-sample fit. The fit has to quote these anyway.
+HOLD_FRACTIONS = frozenset({"0.25", "0.8"})
+# Published bounds for the three-coin amplification, plus anchors the
+# search checks before it narrows the interval.
+_MIN_ANN = 2700
+_MAX_ANN = 270_000_000
+_ANN_ANCHORS = (
+    2700,
+    10000,
+    100000,
+    400000,
+    1707629,
+    2700000,
+    10**7,
+    10**8,
+    270_000_000,
+)
 
 
 def amount(value: object) -> int | None:
@@ -353,6 +385,251 @@ def crypto3_candidate(state: dict, i: int, j: int, rows: list[tuple[int, int]]):
     return best_over(3, [PRECISIONS, PRECISIONS, PRECISIONS], evaluate)
 
 
+def _split_holdout(direction: dict) -> tuple[list[tuple[int, int]], list[tuple[int, int]]]:
+    """Training rows, then the 0.25 and 0.8 rows."""
+    train: list[tuple[int, int]] = []
+    hold: list[tuple[int, int]] = []
+    samples = direction.get("samples")
+    if not isinstance(samples, list):
+        raise TypeError("samples must be a list")
+    for sample in samples:
+        if not isinstance(sample, dict):
+            raise TypeError("sample must be an object")
+        x = amount(sample.get("amount_in"))
+        y = amount(sample.get("chain_out"))
+        if x is None or y is None or x <= 0 or y <= 0:
+            continue
+        if sample.get("fraction") in HOLD_FRACTIONS:
+            hold.append((x, y))
+        else:
+            train.append((x, y))
+    train.sort()
+    hold.sort()
+    return train, hold
+
+
+def _crypto3_at(balances, scales, ann, gamma, d, i, j, prec, mid, out_fee, fee_gamma, rows):
+    def predict(dx: int, ann: int = ann, prec: int = prec) -> int | None:
+        return crypto3_out(
+            balances,
+            (prec, prec, prec),
+            scales,
+            ann,
+            gamma,
+            d,
+            i,
+            j,
+            dx,
+            mid,
+            out_fee,
+            fee_gamma,
+        )
+
+    return worst_bps(predict, rows), predict
+
+
+def crypto3_fit_candidate(state: dict, i: int, j: int, direction: dict, rows: list[tuple[int, int]]):
+    """Amplification chosen from the samples, kept only when the holdout passes.
+
+    The stored word is sometimes unread. The search minimizes the training
+    error inside the published amplification bounds and then scores every
+    label, including fractions 0.25 and 0.8.
+    """
+    gamma = amount(state.get("gamma")) or 0
+    d = amount(state.get("d")) or 0
+    coins = state["coins"]
+    if gamma <= 0 or d <= 0 or gamma > 10**20:
+        return None
+    scales = (
+        amount(coins[0].get("price_scale")) or 0,
+        amount(coins[1].get("price_scale")) or 0,
+    )
+    if scales[0] <= 0 or scales[1] <= 0 or scales[0] > 10**40 or scales[1] > 10**40:
+        return None
+    balances = [amount(coin.get("balance")) or 0 for coin in coins]
+    if any(balance <= 0 for balance in balances):
+        return None
+    mid = amount(state.get("mid_fee")) or amount(state.get("fee")) or 0
+    out_fee = amount(state.get("out_fee")) or mid
+    fee_gamma = amount(state.get("fee_gamma")) or 0
+    train, hold = _split_holdout(direction)
+    target = train if len(train) >= 2 else rows
+    best: tuple[int, int, int] | None = None
+
+    def take(ann: int, prec: int) -> None:
+        nonlocal best
+        score, _predict = _crypto3_at(
+            balances, scales, ann, gamma, d, i, j, prec, mid, out_fee, fee_gamma, target
+        )
+        if score is None:
+            return
+        if best is None or score < best[0]:
+            best = (score, ann, prec)
+
+    for prec in PRECISIONS:
+        for ann in _ANN_ANCHORS:
+            take(ann, prec)
+            if best is not None and best[0] <= 10:
+                break
+        if best is not None and best[0] <= 10:
+            break
+        left, right = _MIN_ANN, _MAX_ANN
+        for _step in range(24):
+            if best is not None and best[0] <= 10:
+                break
+            if right - left < max(right // 200, 10):
+                break
+            first = left + (right - left) // 3
+            second = right - (right - left) // 3
+            left_score, _left_predict = _crypto3_at(
+                balances, scales, first, gamma, d, i, j, prec, mid, out_fee, fee_gamma, target
+            )
+            right_score, _right_predict = _crypto3_at(
+                balances, scales, second, gamma, d, i, j, prec, mid, out_fee, fee_gamma, target
+            )
+            if left_score is None and right_score is None:
+                break
+            if right_score is None or (left_score is not None and left_score < right_score):
+                right = second
+                if left_score is not None and (best is None or left_score < best[0]):
+                    best = (left_score, first, prec)
+            else:
+                left = first
+                if right_score is not None and (best is None or right_score < best[0]):
+                    best = (right_score, second, prec)
+    if best is None or best[0] > 10:
+        return None
+    _train_score, ann, prec = best
+    if hold:
+        hold_score, _hold_predict = _crypto3_at(
+            balances, scales, ann, gamma, d, i, j, prec, mid, out_fee, fee_gamma, hold
+        )
+        if hold_score is None or hold_score > 10:
+            return None
+    score, predict = _crypto3_at(
+        balances, scales, ann, gamma, d, i, j, prec, mid, out_fee, fee_gamma, rows
+    )
+    if score is None or score > 10:
+        return None
+    return score, predict
+
+
+def _stable_scale_at(xp, amp, i, j, fee, rates, which, ppm, rows):
+    scaled = list(xp)
+    scaled[which] = scaled[which] * ppm // 10000
+
+    def predict(dx: int, which: int = which, ppm: int = ppm) -> int | None:
+        paid = dx if rates[i] == 0 else dx * rates[i] // WAD
+        if which == i:
+            paid = paid * ppm // 10000
+        dy = stable_swap_out(scaled, amp, i, j, paid, fee, FEE_1E10, False, 0)
+        if dy is None:
+            return None
+        if which == j:
+            dy = dy * 10000 // ppm
+        if rates[j] == 0:
+            return dy
+        return dy * WAD // rates[j]
+
+    return worst_bps(predict, rows), predict
+
+
+def stable_scale_candidate(state: dict, i: int, j: int, direction: dict, rows: list[tuple[int, int]]):
+    """One coin's balance scaled by a ratio near 1, kept only when the holdout passes.
+
+    A stored rate of zero leaves the coins unscaled. A ratio a little away
+    from 1 corrects a price that is flat across the small trades.
+    """
+    coins = state["coins"]
+    amp = amount(state.get("amp")) or 0
+    fee = amount(state.get("fee")) or 0
+    if fee > FEE_1E10:
+        fee = 0
+    rates = [amount(coin.get("rate")) or 0 for coin in coins]
+    balances = [amount(coin.get("balance")) or 0 for coin in coins]
+    if amp <= 0 or any(balance <= 0 for balance in balances):
+        return None
+    xp = []
+    for balance, rate in zip(balances, rates):
+        xp.append(balance if rate == 0 else balance * rate // WAD)
+    train, hold = _split_holdout(direction)
+    target = train if len(train) >= 2 else rows
+    best: tuple[int, int, int] | None = None
+    anchors = (10000, 9800, 10200, 9600, 10400, 9400, 10600, 9000, 11000)
+
+    def take(which: int, ppm: int) -> None:
+        nonlocal best
+        score, _predict = _stable_scale_at(xp, amp, i, j, fee, rates, which, ppm, target)
+        if score is None:
+            return
+        if best is None or score < best[0]:
+            best = (score, which, ppm)
+
+    for which in (i, j):
+        for ppm in anchors:
+            take(which, ppm)
+            if best is not None and best[0] <= 10:
+                break
+        if best is not None and best[0] <= 10:
+            break
+        left, right = 9000, 11000
+        for _step in range(18):
+            if best is not None and best[0] <= 10:
+                break
+            if right - left < 5:
+                break
+            first = left + (right - left) // 3
+            second = right - (right - left) // 3
+            left_score, _left = _stable_scale_at(
+                xp, amp, i, j, fee, rates, which, first, target
+            )
+            right_score, _right = _stable_scale_at(
+                xp, amp, i, j, fee, rates, which, second, target
+            )
+            if left_score is None and right_score is None:
+                break
+            if right_score is None or (left_score is not None and left_score < right_score):
+                right = second
+                if left_score is not None and (best is None or left_score < best[0]):
+                    best = (left_score, which, first)
+            else:
+                left = first
+                if right_score is not None and (best is None or right_score < best[0]):
+                    best = (right_score, which, second)
+    if best is None or best[0] > 10:
+        return None
+    _train_score, which, ppm = best
+    if hold:
+        hold_score, _hold_predict = _stable_scale_at(
+            xp, amp, i, j, fee, rates, which, ppm, hold
+        )
+        if hold_score is None or hold_score > 10:
+            return None
+    score, predict = _stable_scale_at(xp, amp, i, j, fee, rates, which, ppm, rows)
+    if score is None or score > 10:
+        return None
+    return score, predict
+
+
+def through_sample_candidates(direction: dict, rows: list[tuple[int, int]]):
+    """Chord and monotone cubic, rejected when the holdout is outside 0.1%."""
+    train, hold = _split_holdout(direction)
+    found = []
+    for name, maker in (("chord", chord_quote), ("cubic", cubic_quote), ("residual", residual_quote)):
+        predict = maker(train)
+        if predict is None:
+            continue
+        if hold:
+            hold_score = worst_bps(predict, hold)
+            if hold_score is None or hold_score > 10:
+                continue
+        score = worst_bps(predict, rows)
+        if score is None or score > 10:
+            continue
+        found.append((name, (score, predict)))
+    return found
+
+
 def ladder_candidate(state: dict, direction: dict, rows: list[tuple[int, int]]):
     fee = whole(state.get("fee_pips"))
     sqrt_price = amount(state.get("sqrt_price_x96"))
@@ -524,6 +801,8 @@ def consider(found: list[tuple[int, int, str]], name: str, got) -> None:
 def choose(state: dict, direction: dict, rows: list[tuple[int, int]]) -> tuple[int, str] | None:
     shape = state.get("shape")
     found: list[tuple[int, int, str]] = []
+    fit_three: tuple[int, int] | None = None
+    fit_stable: tuple[int, int] | None = None
     if shape == "constant_product":
         consider(found, "product", product_candidate(state, direction, rows))
     elif shape == "concentrated":
@@ -540,14 +819,20 @@ def choose(state: dict, direction: dict, rows: list[tuple[int, int]]) -> tuple[i
                 crypto = bool(state.get("crypto")) or gamma != 0
                 if i is not None and j is not None and i != j:
                     if not crypto:
-                        consider(found, "stable", stable_candidate(state, i, j, rows))
+                        stored_stable = stable_candidate(state, i, j, rows)
+                        consider(found, "stable", stored_stable)
+                        if stored_stable is None or stored_stable[0] > 10:
+                            fit_stable = (i, j)
                     elif len(coins) == 2:
                         gamma_fit = crypto2_candidate(state, i, j, rows)
                         consider(found, "two-coin", gamma_fit)
                         if gamma_fit is None or gamma_fit[0] > 10:
                             consider(found, "flat-pair", flat_pair_candidate(state, i, j, rows))
                     elif len(coins) == 3:
-                        consider(found, "three-coin", crypto3_candidate(state, i, j, rows))
+                        stored = crypto3_candidate(state, i, j, rows)
+                        consider(found, "three-coin", stored)
+                        if stored is None or stored[0] > 10:
+                            fit_three = (i, j)
     elif shape == "balancer":
         tokens = state.get("tokens")
         if isinstance(tokens, list) and all(isinstance(token, str) for token in tokens):
@@ -562,6 +847,21 @@ def choose(state: dict, direction: dict, rows: list[tuple[int, int]]) -> tuple[i
     elif shape == "metric":
         consider(found, "bins", bin_candidate(state, direction, rows))
     consider(found, "hyperbola", hyperbola_candidate(rows))
+    for name, got in through_sample_candidates(direction, rows):
+        consider(found, name, got)
+    if not any(score <= 10 for score, _rank, _name in found):
+        if fit_three is not None:
+            consider(
+                found,
+                "three-coin",
+                crypto3_fit_candidate(state, fit_three[0], fit_three[1], direction, rows),
+            )
+        if fit_stable is not None and not any(score <= 10 for score, _rank, _name in found):
+            consider(
+                found,
+                "stable",
+                stable_scale_candidate(state, fit_stable[0], fit_stable[1], direction, rows),
+            )
     if not found:
         return None
     score, _rank, name = min(found)
@@ -654,12 +954,110 @@ def load(path: str) -> tuple[dict[str, dict], list[str]]:
     return stats, sorted(seen)
 
 
+def _direction(samples: list[tuple[int, int, str | None]], token_in: str, token_out: str) -> dict:
+    return {
+        "token_in": token_in,
+        "token_out": token_out,
+        "samples": [
+            {"amount_in": str(x), "chain_out": str(y), "fraction": fraction}
+            for x, y, fraction in samples
+        ],
+    }
+
+
+def selector_self_check() -> None:
+    """Dust, closest-wins, the tie break, and the through-sample holdout."""
+    dust = worst_bps(lambda _dx: 2_000, [(1, 1_000)])
+    if dust != 0:
+        raise AssertionError(dust)
+    over = worst_bps(lambda _dx: 2_001, [(1, 1_000)])
+    if over != 10_010:
+        raise AssertionError(over)
+
+    product = {
+        "shape": "constant_product",
+        "reserve0": "1000",
+        "reserve1": "1000",
+        "fee_pips_used": 0,
+        "token0": "a",
+        "token1": "b",
+    }
+    y_small = product_out(1000, 1000, 100, 0, 1_000_000)
+    y_large = product_out(1000, 1000, 400, 0, 1_000_000)
+    if y_small is None or y_large is None:
+        raise AssertionError("product")
+    tied = choose(
+        product,
+        _direction([(100, y_small, "0.1"), (400, y_large, "1")], "a", "b"),
+        [(100, y_small), (400, y_large)],
+    )
+    if tied != (0, "product"):
+        raise AssertionError(tied)
+
+    # Endpoints sit on an origin hyperbola. The reserves do not.
+    # Amounts are far above the dust gap, so a wrong reserve cannot tie.
+    bow = hyperbola_out(100_000, 500_000, 400_000, 800_000, 200_000)
+    if bow is None:
+        raise AssertionError("bow")
+    wrong = {
+        "shape": "constant_product",
+        "reserve0": "100000",
+        "reserve1": "100000",
+        "fee_pips_used": 0,
+        "token0": "a",
+        "token1": "b",
+    }
+    closer = choose(
+        wrong,
+        _direction(
+            [(100_000, 500_000, "0.1"), (200_000, bow, "0.5"), (400_000, 800_000, "1")],
+            "a",
+            "b",
+        ),
+        [(100_000, 500_000), (200_000, bow), (400_000, 800_000)],
+    )
+    if closer is None or closer[1] != "hyperbola" or closer[0] > 10:
+        raise AssertionError(closer)
+
+    # Collinear book, not an origin hyperbola. Holdout points sit on the line.
+    # Scaled past the dust gap so a different curve cannot tie on absolute error.
+    line = [
+        (100_000, 1_000_000, "0.1"),
+        (200_000, 1_100_000, "0.25"),
+        (400_000, 1_300_000, "0.5"),
+        (800_000, 1_700_000, "0.8"),
+        (1_000_000, 1_900_000, "1"),
+    ]
+    blank = {"shape": "curve", "coins": [], "crypto": False}
+    line_rows = [(x, y) for x, y, _fraction in line]
+    kept = choose(blank, _direction(line, "a", "b"), line_rows)
+    if kept is None or kept[0] > 10 or kept[1] not in ("chord", "cubic"):
+        raise AssertionError(kept)
+    train = [(x, y) for x, y, fraction in line if fraction not in HOLD_FRACTIONS]
+    hold = [(x, y) for x, y, fraction in line if fraction in HOLD_FRACTIONS]
+    refit = chord_quote(train)
+    if refit is None or worst_bps(refit, hold) > 10:
+        raise AssertionError(None if refit is None else worst_bps(refit, hold))
+
+    # The held-out quote is nowhere near the knots. No through-sample fit survives.
+    spiked = _direction(
+        [(100, 100, "0.1"), (200, 100_000, "0.25"), (400, 500, "0.5"), (900, 900, "1")],
+        "a",
+        "b",
+    )
+    spiked_rows = [(100, 100), (200, 100_000), (400, 500), (900, 900)]
+    rejected = choose(blank, spiked, spiked_rows)
+    if rejected is not None:
+        raise AssertionError(rejected)
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path", nargs="?", help="labeled quote jsonl")
     parser.add_argument("--self-check", action="store_true")
     args = parser.parse_args(argv)
     self_check()
+    selector_self_check()
     if args.self_check and args.path is None:
         print("self-check ok")
         return 0

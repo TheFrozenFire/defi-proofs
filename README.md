@@ -76,4 +76,4 @@ Proofs are grouped under `rocq/` by the object they talk about. The logical path
 
 `cas/eval_fits.py <jsonl>` scores those fits on labeled directions. Amounts stay integers. The label is `chain_out`. Rows are grouped by `state.shape`.
 
-`cas/select_fit.py <jsonl>` quotes each labeled direction with the pool formulas that apply to its shape, and with the origin hyperbola, and keeps the closer output. A tie keeps the pool formula.
+`cas/select_fit.py <jsonl>` quotes each labeled direction with the pool formulas that apply to its shape, and with the origin hyperbola, and keeps the closer output. A tie keeps the pool formula. A chord, a monotone cubic, or a hyperbola with a cubic leftover is kept only when fractions 0.25 and 0.8, left out of the fit, stay within 0.1%.

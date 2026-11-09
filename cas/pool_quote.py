@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import bisect
 from decimal import Decimal, ROUND_FLOOR, localcontext
+from fractions import Fraction
 
 WAD = 10**18
 FEE_1E10 = 10**10
@@ -104,6 +105,214 @@ def hyperbola_out(x1: int, y1: int, x2: int, y2: int, amount: int) -> int | None
     if den <= 0:
         return None
     return amount * height // den
+
+
+def _knot_pairs(knots: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    """Increasing inputs. A repeated input keeps the later output."""
+    pairs: dict[int, int] = {}
+    for amount, out in knots:
+        if amount > 0 and out >= 0:
+            pairs[amount] = out
+    return sorted(pairs.items())
+
+
+def chord_quote(knots: list[tuple[int, int]]):
+    """Straight segments through the knots. Flat past the last one.
+
+    Below the first knot the segment is the ray from the origin through
+    that knot. The quote is an integer.
+    """
+    pairs = _knot_pairs(knots)
+    if len(pairs) < 2:
+        return None
+    xs = [amount for amount, _out in pairs]
+    ys = [out for _amount, out in pairs]
+
+    def predict(amount: int) -> int | None:
+        if amount < 0:
+            return None
+        if amount <= xs[0]:
+            return ys[0] * amount // xs[0] if xs[0] else 0
+        if amount >= xs[-1]:
+            return ys[-1]
+        lo = 0
+        hi = len(xs) - 1
+        while hi - lo > 1:
+            mid = (lo + hi) // 2
+            if xs[mid] <= amount:
+                lo = mid
+            else:
+                hi = mid
+        span = xs[hi] - xs[lo]
+        if span <= 0:
+            return ys[lo]
+        return ys[lo] + (ys[hi] - ys[lo]) * (amount - xs[lo]) // span
+
+    return predict
+
+
+def cubic_quote(knots: list[tuple[int, int]]):
+    """Monotone cubic through the knots.
+
+    Tangents are the weighted harmonic mean of the neighboring secants.
+    A tangent steeper than three secants is clamped, which keeps the
+    cubic monotone on that interval. The quote is the floored value.
+    """
+    pairs = _knot_pairs(knots)
+    if len(pairs) < 2:
+        return None
+    xs = [amount for amount, _out in pairs]
+    ys = [out for _amount, out in pairs]
+    secants: list[Fraction] = []
+    for i in range(len(xs) - 1):
+        span = xs[i + 1] - xs[i]
+        secants.append(Fraction(0) if span == 0 else Fraction(ys[i + 1] - ys[i], span))
+    tangents = [Fraction(0)] * len(xs)
+    tangents[0] = secants[0]
+    tangents[-1] = secants[-1]
+    for i in range(1, len(xs) - 1):
+        if secants[i - 1] * secants[i] <= 0:
+            tangents[i] = Fraction(0)
+            continue
+        left = Fraction(xs[i + 1] - xs[i])
+        right = Fraction(xs[i] - xs[i - 1])
+        tangents[i] = (left + right) / (left / secants[i - 1] + right / secants[i])
+    three = Fraction(3)
+    for i, delta in enumerate(secants):
+        if delta == 0:
+            tangents[i] = Fraction(0)
+            tangents[i + 1] = Fraction(0)
+            continue
+        if tangents[i] / delta > three:
+            tangents[i] = three * delta
+        if tangents[i + 1] / delta > three:
+            tangents[i + 1] = three * delta
+
+    def predict(amount: int) -> int | None:
+        if amount < 0:
+            return None
+        if amount <= xs[0]:
+            return ys[0] * amount // xs[0] if xs[0] else 0
+        if amount >= xs[-1]:
+            return ys[-1]
+        lo = 0
+        hi = len(xs) - 1
+        while hi - lo > 1:
+            mid = (lo + hi) // 2
+            if xs[mid] <= amount:
+                lo = mid
+            else:
+                hi = mid
+        if amount == xs[lo]:
+            return ys[lo]
+        span = xs[hi] - xs[lo]
+        t = Fraction(amount - xs[lo], span)
+        one = Fraction(1)
+        h00 = (one + 2 * t) * (one - t) ** 2
+        h10 = t * (one - t) ** 2
+        h01 = t * t * (3 - 2 * t)
+        h11 = t * t * (t - one)
+        value = h00 * ys[lo] + h10 * span * tangents[lo] + h01 * ys[hi] + h11 * span * tangents[hi]
+        if value <= 0:
+            return 0
+        return int(value)
+
+    return predict
+
+
+def _hermite(knots: list[tuple[int, int]]):
+    """Cubic Hermite through knots whose outputs may be negative."""
+    xs = [amount for amount, _out in knots]
+    ys = [out for _amount, out in knots]
+    count = len(xs)
+    if count < 2 or any(xs[i + 1] <= xs[i] for i in range(count - 1)):
+        return None
+    secants: list[Fraction] = []
+    for i in range(count - 1):
+        span = xs[i + 1] - xs[i]
+        secants.append(Fraction(ys[i + 1] - ys[i], span))
+    tangents = [Fraction(0)] * count
+    tangents[0] = secants[0]
+    tangents[-1] = secants[-1]
+    for i in range(1, count - 1):
+        if secants[i - 1] * secants[i] <= 0:
+            tangents[i] = Fraction(0)
+            continue
+        left = Fraction(xs[i + 1] - xs[i])
+        right = Fraction(xs[i] - xs[i - 1])
+        tangents[i] = (left + right) / (left / secants[i - 1] + right / secants[i])
+    three = Fraction(3)
+    for i, delta in enumerate(secants):
+        if delta == 0:
+            tangents[i] = Fraction(0)
+            tangents[i + 1] = Fraction(0)
+            continue
+        if tangents[i] / delta > three:
+            tangents[i] = three * delta
+        if tangents[i + 1] / delta > three:
+            tangents[i + 1] = three * delta
+
+    def at(amount: int) -> Fraction:
+        if amount <= xs[0]:
+            return Fraction(ys[0])
+        if amount >= xs[-1]:
+            return Fraction(ys[-1])
+        lo = 0
+        hi = count - 1
+        while hi - lo > 1:
+            mid = (lo + hi) // 2
+            if xs[mid] <= amount:
+                lo = mid
+            else:
+                hi = mid
+        if amount == xs[lo]:
+            return Fraction(ys[lo])
+        span = xs[hi] - xs[lo]
+        t = Fraction(amount - xs[lo], span)
+        one = Fraction(1)
+        h00 = (one + 2 * t) * (one - t) ** 2
+        h10 = t * (one - t) ** 2
+        h01 = t * t * (3 - 2 * t)
+        h11 = t * t * (t - one)
+        return h00 * ys[lo] + h10 * span * tangents[lo] + h01 * ys[hi] + h11 * span * tangents[hi]
+
+    return at
+
+
+def residual_quote(knots: list[tuple[int, int]]):
+    """Endpoint hyperbola plus a cubic through the leftover at each knot.
+
+    The hyperbola matches the first and last knots. The cubic matches the
+    difference between the other knots and that hyperbola, so every knot
+    is hit. Outputs of the correction may be negative.
+    """
+    pairs = _knot_pairs(knots)
+    if len(pairs) < 2:
+        return None
+    x1, y1 = pairs[0]
+    x2, y2 = pairs[-1]
+    residual: list[tuple[int, int]] = []
+    for amount, out in pairs:
+        base = hyperbola_out(x1, y1, x2, y2, amount)
+        if base is None:
+            return None
+        residual.append((amount, out - base))
+    correction = _hermite(residual)
+    if correction is None:
+        return None
+
+    def predict(amount: int) -> int | None:
+        if amount < 0:
+            return None
+        base = hyperbola_out(x1, y1, x2, y2, amount)
+        if base is None:
+            return None
+        value = Fraction(base) + correction(amount)
+        if value <= 0:
+            return 0
+        return int(value)
+
+    return predict
 
 
 def stable_d(xp: list[int], amp: int) -> int | None:
@@ -864,6 +1073,16 @@ def self_check() -> None:
     # Two samples on y = 12 x / (6 + x): (2, 3) and (6, 6). At x = 3, y = 4.
     if hyperbola_out(2, 3, 6, 6, 3) != 4:
         raise AssertionError(hyperbola_out(2, 3, 6, 6, 3))
+    line = chord_quote([(100, 1100), (400, 1400)])
+    if line is None or line(200) != 1200 or line(100) != 1100 or line(400) != 1400:
+        raise AssertionError(None if line is None else (line(200), line(100), line(400)))
+    curve = cubic_quote([(100, 1100), (400, 1400), (800, 1500)])
+    if curve is None or curve(100) != 1100 or curve(400) != 1400 or curve(800) != 1500:
+        raise AssertionError(None if curve is None else (curve(100), curve(400), curve(800)))
+    # Hyperbola through (2, 3) and (6, 6) is 4 at x = 3. The residual puts it back on 5.
+    repaired = residual_quote([(2, 3), (3, 5), (6, 6)])
+    if repaired is None or repaired(2) != 3 or repaired(3) != 5 or repaired(6) != 6:
+        raise AssertionError(None if repaired is None else (repaired(2), repaired(3), repaired(6)))
     ann = 400000
     gamma = 145000000000000
     d_crypto = 863257940499748221795

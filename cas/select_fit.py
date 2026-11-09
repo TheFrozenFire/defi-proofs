@@ -46,7 +46,9 @@ three fifths of the output has arrived by the middle input, that
 grid is refit in slope, knee, and scale, and a two-term wave is
 added. The wave is chosen on the training rows. When a stable quote
 is already within a few percent, the fee, a small balance scale, and
-the off-peg multiplier are refit on the training rows.
+the off-peg multiplier are refit on the training rows. A second wave
+lets the knee move farther from the opening slope. That minimum is
+kept beside the nearer knee, on the same holdout.
 """
 
 from __future__ import annotations
@@ -1844,6 +1846,89 @@ def logistic_wave_candidate(direction: dict, rows: list[tuple[int, int]]):
     return _accept_cap(best[1], hold, rows)
 
 
+def logistic_wide_candidate(direction: dict, rows: list[tuple[int, int]]):
+    """Logistic wave whose knee may sit far from the opening slope.
+
+    The nearer knee misses a series that this wider window quotes, and
+    the reverse is also true. Fractions 0.25 and 0.8 are scored only
+    after the training minimum is chosen.
+    """
+    train, hold = _split_holdout(direction)
+    target = train if len(train) >= 2 else rows
+    if not _softens(target):
+        return None
+    slope0 = max(Fraction(out, amount) for amount, out in target)
+    cap0 = Fraction(max(out for _amount, out in target))
+    if slope0 <= 0 or cap0 <= 0:
+        return None
+    knee0 = cap0 / slope0
+    ordered = sorted(target)
+    x_last = ordered[-1][0]
+    cap = int(cap0)
+    if x_last <= 0 or cap <= 0:
+        return None
+    best = None
+    for sharp in _CAP_SHARPNESS:
+
+        def logistic_score(ppm, sharp: int = sharp):
+            s_ppm, x_ppm, out_ppm = ppm
+            base = _logistic_at(slope0, knee0, s_ppm, sharp, x_ppm)
+            if base is None or out_ppm <= 0:
+                return None
+
+            def predict(amount: int, out_ppm: int = out_ppm, base=base) -> int:
+                value = base(amount)
+                return 0 if value is None else value * out_ppm // 10000
+
+            rel = _worst_rel(predict, target)
+            if rel is None:
+                return None
+            return rel, predict, ppm
+
+        logistic = None
+        for start in ((10000, 10000, 10000), (10000, 4000, 10000), (10000, 20000, 10000)):
+            got = _coord_search(
+                logistic_score,
+                start,
+                ((7000, 14000), (2000, 100000), (9700, 10300)),
+                12,
+                1,
+            )
+            if got is not None and (logistic is None or got[0] < logistic[0]):
+                logistic = got
+            if logistic is not None and logistic[0] == 0:
+                break
+        if logistic is None:
+            continue
+        base = logistic[1]
+
+        def wave_score(ppm, base=base, sharp: int = sharp, logistic_ppm=logistic[2]):
+            a_ppm, b_ppm = ppm
+            predict = _wave_quote(base, cap, x_last, a_ppm, b_ppm)
+            rel = _worst_rel(predict, target)
+            if rel is None:
+                return None
+            return rel, predict, (sharp, logistic_ppm, ppm)
+
+        for start in ((0, 0), (-40, -50)):
+            got = _coord_search(
+                wave_score,
+                start,
+                ((-200, 200), (-200, 200)),
+                12,
+                1,
+            )
+            if got is not None and (best is None or got[0] < best[0]):
+                best = got
+            if best is not None and best[0] == 0:
+                break
+        if best is not None and best[0] == 0:
+            break
+    if best is None:
+        return None
+    return _accept_cap(best[1], hold, rows)
+
+
 def through_sample_candidates(direction: dict, rows: list[tuple[int, int]]):
     """Chord and monotone cubic, rejected when the holdout is outside 0.1%."""
     train, hold = _split_holdout(direction)
@@ -2169,6 +2254,7 @@ def choose(state: dict, direction: dict, rows: list[tuple[int, int]]) -> tuple[i
         consider(found, "cap", logistic_cap_candidate(direction, rows))
         consider(found, "cap", logistic_refine_candidate(direction, rows))
         consider(found, "cap", logistic_wave_candidate(direction, rows))
+        consider(found, "cap", logistic_wide_candidate(direction, rows))
     if not found:
         return None
     score, _rank, name = min(found)
@@ -2964,6 +3050,58 @@ def selector_self_check() -> None:
             is not None
         ):
             raise AssertionError("fee refine holdout spike survived")
+
+    # The nearer knee misses these two series. The wider knee quotes them.
+    # Doubling the held-out sizes must be rejected.
+    wide_series = [
+        [
+            (3022185241214, 18, "0.0001"),
+            (30221852412148, 187, "0.001"),
+            (302218524121487, 1870, "0.01"),
+            (1511092620607439, 9350, "0.05"),
+            (3022185241214879, 18698, "0.1"),
+            (7555463103037197, 46690, "0.25"),
+            (15110926206074395, 82198, "0.5"),
+            (24177481929719033, 82766, "0.8"),
+            (28710759791541351, 82799, "0.95"),
+            (30221852412148791, 82806, "1"),
+        ],
+        [
+            (4667204582094, 1245, "0.0001"),
+            (46672045820941, 12454, "0.001"),
+            (466720458209411, 124545, "0.01"),
+            (2333602291047059, 622629, "0.05"),
+            (4667204582094118, 1244976, "0.1"),
+            (11668011455235296, 3109251, "0.25"),
+            (23336022910470592, 6165343, "0.5"),
+            (37337636656752947, 7239830, "0.8"),
+            (44338443529894125, 7253306, "0.95"),
+            (46672045820941184, 7255638, "1"),
+        ],
+    ]
+    for wide_samples in wide_series:
+        wide_rows = [(x, y) for x, y, _fraction in wide_samples]
+        wide_dir = _direction(wide_samples, "a", "b")
+        wide_got = logistic_wide_candidate(wide_dir, wide_rows)
+        if wide_got is None or wide_got[0] > 10:
+            raise AssertionError(wide_got)
+        wide_choice = choose({"shape": "curve", "coins": []}, wide_dir, wide_rows)
+        if wide_choice is None or wide_choice[0] > 10 or wide_choice[0] > wide_got[0]:
+            raise AssertionError(wide_choice)
+        if wide_choice[1] != "cap":
+            raise AssertionError(wide_choice)
+        spiked_wide = [
+            (x, y * 2 if fraction in HOLD_FRACTIONS else y, fraction)
+            for x, y, fraction in wide_samples
+        ]
+        if (
+            logistic_wide_candidate(
+                _direction(spiked_wide, "a", "b"),
+                [(x, y) for x, y, _fraction in spiked_wide],
+            )
+            is not None
+        ):
+            raise AssertionError("wide knee holdout spike survived")
 
 
 def main(argv: list[str]) -> int:

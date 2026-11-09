@@ -44,7 +44,9 @@ with a small output scale, and at the lowest training score of a
 local refinement. Each one quotes a curve the other misses. When
 three fifths of the output has arrived by the middle input, that
 grid is refit in slope, knee, and scale, and a two-term wave is
-added. The wave is chosen on the training rows.
+added. The wave is chosen on the training rows. When a stable quote
+is already within a few percent, the fee, a small balance scale, and
+the off-peg multiplier are refit on the training rows.
 """
 
 from __future__ import annotations
@@ -817,6 +819,150 @@ def stable_output_candidate(state: dict, i: int, j: int, direction: dict, rows: 
     if score is None or score > 10:
         return None
     return score, predict
+
+
+def _refine_precs(balances, rates, amp, i, j, fee, target):
+    """Decimal alignment with the lowest training error at the stored fee."""
+    n = len(balances)
+    choices = [PRECISIONS if rate in (0, WAD) else (1,) for rate in rates]
+    best = None
+
+    def take(precs: tuple[int, ...]) -> None:
+        nonlocal best
+        xp = []
+        for balance, rate, prec in zip(balances, rates, precs):
+            if rate == 0:
+                xp.append(balance * prec)
+            else:
+                xp.append(balance * rate // WAD * prec)
+
+        def predict(
+            dx: int,
+            xp: list[int] = xp,
+            prec_i: int = precs[i],
+            prec_j: int = precs[j],
+        ) -> int | None:
+            if rates[i] == 0:
+                paid = dx * prec_i
+            else:
+                paid = dx * rates[i] // WAD * prec_i
+            dy = stable_swap_out(xp, amp, i, j, paid, fee, FEE_1E10, False, 0)
+            if dy is None:
+                return None
+            if rates[j] == 0:
+                return dy // prec_j
+            return dy * WAD // rates[j] // prec_j
+
+        score = worst_bps(predict, target)
+        if score is None:
+            return
+        if best is None or score < best[0]:
+            best = (score, precs, xp)
+
+    def walk(prefix: list[int]) -> None:
+        if len(prefix) == n:
+            take(tuple(prefix))
+            return
+        for prec in choices[len(prefix)]:
+            walk(prefix + [prec])
+
+    walk([])
+    return best
+
+
+def stable_refine_candidate(state: dict, i: int, j: int, direction: dict, rows: list[tuple[int, int]]):
+    """Fee and a small balance scale, chosen on the training rows.
+
+    Used when the stored stable quote is already within a few percent.
+    The off-peg multiplier stays on the same list as the flat quote.
+    Fractions 0.25 and 0.8 are scored only after the fee and the scales
+    are chosen.
+    """
+    coins = state["coins"]
+    amp0 = amount(state.get("amp")) or 0
+    fee0 = amount(state.get("fee")) or 0
+    if fee0 > FEE_1E10:
+        fee0 = 0
+    rates = [amount(coin.get("rate")) or 0 for coin in coins]
+    balances = [amount(coin.get("balance")) or 0 for coin in coins]
+    if amp0 <= 0 or any(balance <= 0 for balance in balances):
+        return None
+    train, hold = _split_holdout(direction)
+    target = train if len(train) >= 2 else rows
+    aligned = _refine_precs(balances, rates, amp0, i, j, fee0, target)
+    if aligned is None:
+        return None
+    _stored, precs, base_xp = aligned
+    best = None
+    amp_lo = max(1, amp0 * 9 // 10)
+    amp_hi = max(amp0 * 11 // 10, amp0 + 4)
+    fee_hi = max(fee0 * 4, 8_000_000)
+
+    for offpeg in (0, *OFFPEG):
+
+        def score_of(ppm, offpeg: int = offpeg):
+            amp, ppm_i, ppm_j, out_ppm, fee = ppm
+            if amp <= 0 or ppm_i <= 0 or ppm_j <= 0 or out_ppm <= 0 or fee < 0 or fee > FEE_1E10:
+                return None
+            xp = list(base_xp)
+            xp[i] = base_xp[i] * ppm_i // 10000
+            xp[j] = base_xp[j] * ppm_j // 10000
+            prec_i = precs[i]
+            prec_j = precs[j]
+
+            def predict(
+                dx: int,
+                xp: list[int] = xp,
+                amp: int = amp,
+                ppm_i: int = ppm_i,
+                ppm_j: int = ppm_j,
+                out_ppm: int = out_ppm,
+                fee: int = fee,
+                prec_i: int = prec_i,
+                prec_j: int = prec_j,
+                offpeg: int = offpeg,
+            ) -> int | None:
+                if rates[i] == 0:
+                    paid = dx * prec_i * ppm_i // 10000
+                else:
+                    paid = dx * rates[i] // WAD * prec_i * ppm_i // 10000
+                dy = stable_swap_out(xp, amp, i, j, paid, fee, FEE_1E10, False, offpeg)
+                if dy is None:
+                    return None
+                scaled = dy * 10000 // ppm_j // prec_j
+                scaled = scaled * out_ppm // 10000
+                if rates[j] == 0:
+                    return scaled
+                return scaled * WAD // rates[j]
+
+            rel = _worst_rel(predict, target)
+            if rel is None:
+                return None
+            return rel, predict
+
+        for start_fee in (fee0, max(fee0 // 4, 0)):
+            got = _coord_search(
+                score_of,
+                (amp0, 10000, 10000, 10000, start_fee),
+                (
+                    (amp_lo, amp_hi),
+                    (9000, 11000),
+                    (9000, 11000),
+                    (9900, 10100),
+                    (0, fee_hi),
+                ),
+                14,
+                2,
+            )
+            if got is not None and (best is None or got[0] < best[0]):
+                best = got
+            if best is not None and best[0] == 0:
+                break
+        if best is not None and best[0] == 0:
+            break
+    if best is None:
+        return None
+    return _accept_cap(best[1], hold, rows)
 
 
 _JOINT_EXPS = (-2, -1, 0, 1, 2)
@@ -1991,6 +2137,12 @@ def choose(state: dict, direction: dict, rows: list[tuple[int, int]]) -> tuple[i
                 "stable",
                 stable_output_candidate(state, fit_stable[0], fit_stable[1], direction, rows),
             )
+        if fit_stable is not None and stable_got is not None and stable_got[0] <= 400:
+            consider(
+                found,
+                "stable",
+                stable_refine_candidate(state, fit_stable[0], fit_stable[1], direction, rows),
+            )
             pool_coins = state.get("coins")
             if isinstance(pool_coins, list) and len(pool_coins) >= 3:
                 consider(
@@ -2733,6 +2885,85 @@ def selector_self_check() -> None:
             is not None
         ):
             raise AssertionError("wave holdout spike survived")
+
+    # The stored fee and balances miss by more than 10 basis points.
+    # Refitting the fee and a small balance scale on the other rows
+    # quotes the held-out sizes. Doubling those sizes must be rejected.
+    refine_cases = [
+        (
+            1,
+            0,
+            ("147974849398", "1008378630008940969171"),
+            [
+                (925273707933325931, 10068003, "0.0001"),
+                (9252737079333259310, 99980743, "0.001"),
+                (92527370793332593108, 935384506, "0.01"),
+                (462636853966662965544, 3668188883, "0.05"),
+                (925273707933325931089, 5864773975, "0.1"),
+                (2313184269833314827722, 9649007359, "0.25"),
+                (4626368539666629655445, 13426138976, "0.5"),
+                (7402189663466607448712, 16970020761, "0.8"),
+                (8790100225366596345345, 18602700198, "0.95"),
+                (9252737079333259310890, 19135522827, "1"),
+            ],
+        ),
+        (
+            0,
+            1,
+            ("9285165", "14825833172516094238"),
+            [
+                (928516, 110402526507932229, "0.0001"),
+                (9285165, 664982939163483950, "0.001"),
+                (92851650, 1986343000224994734, "0.01"),
+                (464258250, 5705768274552803321, "0.05"),
+                (928516500, 10244720388441022256, "0.1"),
+                (2321291250, 14812074783128551103, "0.25"),
+                (4642582500, 14818781153909248236, "0.5"),
+                (7428132000, 14819525040808283310, "0.8"),
+                (8820906750, 14819644291707933287, "0.95"),
+                (9285165000, 14819671654549768915, "1"),
+            ],
+        ),
+    ]
+    for coin_in, coin_out, balances, refine_samples in refine_cases:
+        refine_state = {
+            "shape": "curve",
+            "crypto": False,
+            "amp": "200",
+            "fee": "4000000",
+            "coins": [
+                {"token": "a", "balance": balances[0], "rate": "0"},
+                {"token": "b", "balance": balances[1], "rate": "0"},
+            ],
+        }
+        refine_rows = [(x, y) for x, y, _fraction in refine_samples]
+        refine_dir = _direction(refine_samples, "ab"[coin_in], "ab"[coin_out])
+        stored_stable = stable_candidate(refine_state, coin_in, coin_out, refine_rows)
+        if stored_stable is None or stored_stable[0] <= 10 or stored_stable[0] > 400:
+            raise AssertionError(stored_stable)
+        refine_got = stable_refine_candidate(refine_state, coin_in, coin_out, refine_dir, refine_rows)
+        if refine_got is None or refine_got[0] > 10:
+            raise AssertionError(refine_got)
+        refine_choice = choose(refine_state, refine_dir, refine_rows)
+        if refine_choice is None or refine_choice[0] > 10 or refine_choice[0] > refine_got[0]:
+            raise AssertionError(refine_choice)
+        if refine_choice[1] != "stable":
+            raise AssertionError(refine_choice)
+        spiked_refine = [
+            (x, y * 2 if fraction in HOLD_FRACTIONS else y, fraction)
+            for x, y, fraction in refine_samples
+        ]
+        if (
+            stable_refine_candidate(
+                refine_state,
+                coin_in,
+                coin_out,
+                _direction(spiked_refine, "ab"[coin_in], "ab"[coin_out]),
+                [(x, y) for x, y, _fraction in spiked_refine],
+            )
+            is not None
+        ):
+            raise AssertionError("fee refine holdout spike survived")
 
 
 def main(argv: list[str]) -> int:

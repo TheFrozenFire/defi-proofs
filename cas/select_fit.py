@@ -24,7 +24,10 @@ A flat stable output may also be scaled by a ratio near 1, on the
 same holdout, when every balance ratio still misses. When the stored
 quote is still outside 0.1%, a cubic through its leftover is scored
 on that same holdout, beside the ratio search, and the closer output
-is kept. Fewer than two training knots leaves no leftover.
+is kept. Fewer than two training knots leaves no leftover. A hyperbola
+leftover may also be scaled by a ratio near 1. That ratio minimizes
+leave-one-out error on the training knots, and the held-out fractions
+are scored only after the ratio is chosen.
 """
 
 from __future__ import annotations
@@ -816,6 +819,82 @@ def base_residual_candidate(base, direction: dict, rows: list[tuple[int, int]]):
     return score, predict
 
 
+def _scaled_quote(maker, knots, ppm):
+    base = maker(knots)
+    if base is None:
+        return None
+
+    def predict(amount: int, ppm: int = ppm, base=base) -> int | None:
+        value = base(amount)
+        if value is None:
+            return None
+        return value * ppm // 10000
+
+    return predict
+
+
+def scaled_residual_candidate(direction: dict, rows: list[tuple[int, int]]):
+    """Hyperbola leftover scaled near 1, with the ratio chosen by leave-one-out.
+
+    Training knots choose the ratio. Fractions 0.25 and 0.8 are scored
+    after that choice. Fewer than three training knots leaves nothing
+    to leave out.
+    """
+    train, hold = _split_holdout(direction)
+    if len(train) < 3:
+        return None
+    best: tuple[int, int] | None = None
+
+    def take(ppm: int) -> int | None:
+        nonlocal best
+        worst = 0
+        for index in range(len(train)):
+            predict = _scaled_quote(residual_quote, train[:index] + train[index + 1 :], ppm)
+            if predict is None:
+                return None
+            score = worst_bps(predict, [train[index]])
+            if score is None:
+                return None
+            if score > worst:
+                worst = score
+        if best is None or worst < best[0] or (worst == best[0] and abs(ppm - 10000) < abs(best[1] - 10000)):
+            best = (worst, ppm)
+        return worst
+
+    for ppm in (10000, 9990, 10010, 9980, 10020, 9970, 10030, 9950, 10050, 9940, 10060, 9920, 10080, 9900, 10100):
+        take(ppm)
+        if best is not None and best[0] == 0:
+            break
+    if best is None:
+        return None
+    left, right = 9900, 10100
+    for _step in range(12):
+        if best[0] <= 10 or right - left < 4:
+            break
+        first = left + (right - left) // 3
+        second = right - (right - left) // 3
+        left_score = take(first)
+        right_score = take(second)
+        if left_score is None and right_score is None:
+            break
+        if right_score is None or (left_score is not None and left_score <= right_score):
+            right = second
+        else:
+            left = first
+    _loo, ppm = best
+    predict = _scaled_quote(residual_quote, train, ppm)
+    if predict is None:
+        return None
+    if hold:
+        hold_score = worst_bps(predict, hold)
+        if hold_score is None or hold_score > 10:
+            return None
+    score = worst_bps(predict, rows)
+    if score is None or score > 10:
+        return None
+    return score, predict
+
+
 def through_sample_candidates(direction: dict, rows: list[tuple[int, int]]):
     """Chord and monotone cubic, rejected when the holdout is outside 0.1%."""
     train, hold = _split_holdout(direction)
@@ -1086,6 +1165,7 @@ def choose(state: dict, direction: dict, rows: list[tuple[int, int]]) -> tuple[i
             if got is None:
                 continue
             consider(found, "residual", base_residual_candidate(got[1], direction, rows))
+        consider(found, "residual", scaled_residual_candidate(direction, rows))
         if fit_three is not None:
             consider(
                 found,
@@ -1447,6 +1527,35 @@ def selector_self_check() -> None:
     thin_rows = [(x, y) for x, y, _fraction in thin]
     if base_residual_candidate(identity, _direction(thin, "a", "b"), thin_rows) is not None:
         raise AssertionError("thin train survived")
+
+    # The hyperbola leftover misses the held-out fractions by 12 basis points.
+    # A ratio near 1, chosen by leave-one-out on the other knots, brings them in.
+    scaled_book = [
+        (115031368, 40565, "0.0001"),
+        (1150313686, 405369, "0.001"),
+        (11503136860, 4028173, "0.01"),
+        (57515684301, 19559573, "0.05"),
+        (115031368603, 37341258, "0.1"),
+        (287578421508, 82120432, "0.25"),
+        (575156843017, 136742416, "0.5"),
+        (920250948828, 182192054, "0.8"),
+        (1092798001734, 199658026, "0.95"),
+        (1150313686035, 204896279, "1"),
+    ]
+    scaled_rows = [(x, y) for x, y, _fraction in scaled_book]
+    scaled_dir = _direction(scaled_book, "a", "b")
+    scaled_train, _scaled_hold = _split_holdout(scaled_dir)
+    bare_residual = residual_quote(scaled_train)
+    bare_score = None if bare_residual is None else worst_bps(bare_residual, scaled_rows)
+    if bare_score is None or bare_score <= 10:
+        raise AssertionError(bare_score)
+    scaled_got = scaled_residual_candidate(scaled_dir, scaled_rows)
+    if scaled_got is None or scaled_got[0] > 10:
+        raise AssertionError(scaled_got)
+    if scaled_residual_candidate(_direction(spiked_level, "a", "b"), spiked_rows) is not None:
+        raise AssertionError("scaled holdout spike survived")
+    if scaled_residual_candidate(_direction(thin, "a", "b"), thin_rows) is not None:
+        raise AssertionError("scaled thin train survived")
 
 
 def main(argv: list[str]) -> int:

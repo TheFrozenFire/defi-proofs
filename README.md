@@ -75,3 +75,5 @@ Proofs are grouped under `rocq/` by the object they talk about. The logical path
 | The conduit of two curves consumes the steeper slope first; the pointwise maximum can kink upward | `fit/Merge.v` | `cas/19_merge.gp` |
 
 `cas/eval_fits.py <jsonl>` scores those fits on labeled directions. Amounts stay integers. The label is `chain_out`. Rows are grouped by `state.shape`.
+
+`cas/select_fit.py <jsonl>` quotes each labeled direction with the pool formulas that apply to its shape, and with the origin hyperbola, and keeps the closer output. A tie keeps the pool formula.

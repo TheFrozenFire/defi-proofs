@@ -16,6 +16,8 @@ Makefile
 # editor / OS
 *~
 .DS_Store
+__pycache__/
+*.pyc
 
 # prover scratch dropped beside sources
 rocq_mcp_cache_*.v

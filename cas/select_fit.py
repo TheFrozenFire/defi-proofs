@@ -21,8 +21,11 @@ two fractions stay within 10 basis points. The balance ratio stays
 near 1 unless that still misses, and then it may run from one half
 to double. When a third coin is present and that one ratio still
 misses, two balances are scaled together and the amplification may
-move to a nearby value, on the same holdout. A stable balancer pool
-uses that wider ratio the same way.
+move to a nearby value, on the same holdout. That search stops at
+the first training score inside the band. A second pass keeps going
+to the lowest training score, because the first acceptable point can
+miss the held-out fractions while the bottom of the valley does not.
+A stable balancer pool uses that wider ratio the same way.
 A flat stable output may also be scaled by a ratio near 1, on the
 same holdout, when every balance ratio still misses. When the stored
 quote is still outside 0.1%, a cubic through its leftover is scored
@@ -901,13 +904,82 @@ def _joint_search(xp, amp0, i, j, fee, rates, target):
     return best
 
 
-def stable_joint_candidate(state: dict, i: int, j: int, direction: dict, rows: list[tuple[int, int]]):
-    """Scale two balances at once when one coin's ratio misses.
+def _joint_best(xp, amp0, i, j, fee, rates, target):
+    """Lowest training score, refined around the best power-of-ten pair.
 
-    A coin that is not in the trade can be one of the two. The ratios are
-    chosen on the training rows and kept only when fractions 0.25 and 0.8
-    stay within 10 basis points.
+    Unlike `_joint_search`, this does not stop at the first score within
+    10 basis points. The valley can sit past that first acceptable point.
     """
+    n = len(xp)
+    amps: list[int] = []
+    for amp in (amp0, amp0 // 10, amp0 * 10, 100, 1000, 10000, 100000):
+        if amp > 0 and amp not in amps:
+            amps.append(amp)
+    best: tuple[int, int, tuple[int, ...]] | None = None
+
+    def score_at(amp: int, trial) -> int | None:
+        return worst_bps(_stable_ppms_predict(xp, amp, i, j, fee, rates, trial), target)
+
+    for amp in amps:
+        seen: set[tuple[int, ...]] = set()
+        points = [tuple(10000 for _ in range(n))]
+        for left_coin in range(n):
+            for right_coin in range(left_coin + 1, n):
+                for left_exp in _JOINT_EXPS:
+                    for right_exp in _JOINT_EXPS:
+                        trial = [10000] * n
+                        trial[left_coin] = 10 ** (4 + left_exp)
+                        trial[right_coin] = 10 ** (4 + right_exp)
+                        points.append(tuple(trial))
+        for trial in points:
+            if trial in seen:
+                continue
+            seen.add(trial)
+            got = score_at(amp, trial)
+            if got is None:
+                continue
+            if best is None or got < best[0]:
+                best = (got, amp, trial)
+    if best is None:
+        return None
+    amp = best[1]
+    chosen = list(best[2])
+    for _round in range(2):
+        for coin in range(n):
+            center = chosen[coin]
+            left, right = max(1, center // 4), center * 4
+            local: tuple[int, int] | None = None
+            for _step in range(18):
+                if right - left < 4:
+                    break
+                first = left + (right - left) // 3
+                second = right - (right - left) // 3
+
+                def at(ppm: int, coin: int = coin) -> int | None:
+                    trial = list(chosen)
+                    trial[coin] = ppm
+                    return score_at(amp, trial)
+
+                left_score, right_score = at(first), at(second)
+                if left_score is None and right_score is None:
+                    break
+                if right_score is None or (left_score is not None and left_score <= right_score):
+                    right = second
+                    if left_score is not None and (local is None or left_score < local[0]):
+                        local = (left_score, first)
+                else:
+                    left = first
+                    if right_score is not None and (local is None or right_score < local[0]):
+                        local = (right_score, second)
+            if local is None:
+                continue
+            chosen[coin] = local[1]
+            if local[0] < best[0]:
+                best = (local[0], amp, tuple(chosen))
+    return best
+
+
+def _joint_state(state: dict):
     coins = state["coins"]
     if len(coins) < 3:
         return None
@@ -922,9 +994,10 @@ def stable_joint_candidate(state: dict, i: int, j: int, direction: dict, rows: l
     xp = []
     for balance, rate in zip(balances, rates):
         xp.append(balance if rate == 0 else balance * rate // WAD)
-    train, hold = _split_holdout(direction)
-    target = train if len(train) >= 2 else rows
-    found = _joint_search(xp, amp, i, j, fee, rates, target)
+    return xp, amp, fee, rates
+
+
+def _finish_joint(found, xp, i, j, fee, rates, hold, rows):
     if found is None or found[0] > 10:
         return None
     _train_score, fit_amp, ppms = found
@@ -937,6 +1010,43 @@ def stable_joint_candidate(state: dict, i: int, j: int, direction: dict, rows: l
     if score is None or score > 10:
         return None
     return score, predict
+
+
+def stable_joint_candidate(state: dict, i: int, j: int, direction: dict, rows: list[tuple[int, int]]):
+    """Scale two balances at once when one coin's ratio misses.
+
+    A coin that is not in the trade can be one of the two. The ratios are
+    chosen on the training rows and kept only when fractions 0.25 and 0.8
+    stay within 10 basis points. The search stops at the first training
+    score inside that band.
+    """
+    prepared = _joint_state(state)
+    if prepared is None:
+        return None
+    xp, amp, fee, rates = prepared
+    train, hold = _split_holdout(direction)
+    target = train if len(train) >= 2 else rows
+    found = _joint_search(xp, amp, i, j, fee, rates, target)
+    return _finish_joint(found, xp, i, j, fee, rates, hold, rows)
+
+
+def stable_joint_best_candidate(
+    state: dict, i: int, j: int, direction: dict, rows: list[tuple[int, int]]
+):
+    """Same two-coin ratio, refined to the lowest training error.
+
+    The first acceptable training score can sit on the shoulder of a
+    valley whose bottom quotes the held-out fractions. Both results are
+    scored, and the closer one is kept.
+    """
+    prepared = _joint_state(state)
+    if prepared is None:
+        return None
+    xp, amp, fee, rates = prepared
+    train, hold = _split_holdout(direction)
+    target = train if len(train) >= 2 else rows
+    found = _joint_best(xp, amp, i, j, fee, rates, target)
+    return _finish_joint(found, xp, i, j, fee, rates, hold, rows)
 
 
 def base_residual_candidate(base, direction: dict, rows: list[tuple[int, int]]):
@@ -1356,6 +1466,13 @@ def choose(state: dict, direction: dict, rows: list[tuple[int, int]]) -> tuple[i
                     found,
                     "stable",
                     stable_joint_candidate(
+                        state, fit_stable[0], fit_stable[1], direction, rows
+                    ),
+                )
+                consider(
+                    found,
+                    "stable",
+                    stable_joint_best_candidate(
                         state, fit_stable[0], fit_stable[1], direction, rows
                     ),
                 )
@@ -1820,6 +1937,51 @@ def selector_self_check() -> None:
         is not None
     ):
         raise AssertionError("joint holdout spike survived")
+
+    # The opposite trade stops at a shoulder: the first acceptable training
+    # score misses the holdout. The lowest training score quotes every label.
+    back_samples = [
+        (615342, 621588, "0.0001"),
+        (6153427, 6215815, "0.001"),
+        (61534271, 62151089, "0.01"),
+        (307671355, 310598874, "0.05"),
+        (615342711, 620784689, "0.1"),
+        (1538356779, 1546878243, "0.25"),
+        (3076713558, 2523187763, "0.5"),
+        (4922741693, 2541394325, "0.8"),
+        (5845755761, 2542841442, "0.95"),
+        (6153427116, 2543146698, "1"),
+    ]
+    back_rows = [(x, y) for x, y, _fraction in back_samples]
+    back_dir = _direction(back_samples, "b", "a")
+    back_stored = stable_candidate(joint_state, 1, 0, back_rows)
+    if back_stored is None or back_stored[0] <= 10:
+        raise AssertionError(back_stored)
+    back_one = stable_scale_candidate(joint_state, 1, 0, back_dir, back_rows)
+    if back_one is not None and back_one[0] <= 10:
+        raise AssertionError(back_one)
+    if stable_joint_candidate(joint_state, 1, 0, back_dir, back_rows) is not None:
+        raise AssertionError("shoulder quoted the holdout")
+    back_got = stable_joint_best_candidate(joint_state, 1, 0, back_dir, back_rows)
+    if back_got is None or back_got[0] > 10:
+        raise AssertionError(back_got)
+    back_choice = choose(joint_state, back_dir, back_rows)
+    if back_choice is None or back_choice[0] > 10 or back_choice[0] > back_got[0]:
+        raise AssertionError(back_choice)
+    if back_choice[1] != "stable":
+        raise AssertionError(back_choice)
+    spiked_back = [
+        (x, y * 2 if fraction in HOLD_FRACTIONS else y, fraction)
+        for x, y, fraction in back_samples
+    ]
+    spiked_back_rows = [(x, y) for x, y, _fraction in spiked_back]
+    if (
+        stable_joint_best_candidate(
+            joint_state, 1, 0, _direction(spiked_back, "b", "a"), spiked_back_rows
+        )
+        is not None
+    ):
+        raise AssertionError("joint best holdout spike survived")
 
 
 def main(argv: list[str]) -> int:

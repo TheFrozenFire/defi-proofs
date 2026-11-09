@@ -87,6 +87,8 @@ sandbox is `/home/jmart/git/TheFrozenFire`.
 - **Rocq 9.1** (`rocq compile`), `From Stdlib Require Import`,
   `-native-compiler no`, opam switch `rocq-lsp`.
   `rocq/run-check.sh` builds `../rocq-proofs` and then this tree.
+  `curve/MultiTick.v` compiles after `route/Split.v`: the tangent
+  bound uses that file's cancellation lemma.
 - **PARI/GP** (`gp`). `gp -q` exits 0 even on `error()`. Witnesses go
   through the harness `tooling/cas-gate.sh`.
 - `bash run-check.sh` runs CAS, then Rocq. A missing tool skips.

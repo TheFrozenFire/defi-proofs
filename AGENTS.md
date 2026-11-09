@@ -33,8 +33,9 @@ to polynomial statements over `Z`.
 New text uses the shape names (`constant_product`, `concentrated`,
 `curve`, `balancer`, `metric`) and the formula names in
 `cas/select_fit.py`. A venue, a product, or a deployment is not a
-name in this repo. The labeled-direction fitter is `docs/fit.md`.
-The directions still outside the bar are `docs/fit-error.md`.
+name in this repo. The claim index is `docs/crosswalk.md`. The labeled-direction
+fitter is `docs/fit.md`. Directions still outside the bar are
+`docs/fit-error.md`.
 
 ## Core disciplines
 

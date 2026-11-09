@@ -36,7 +36,12 @@ leave-one-out error on the training knots, and the held-out fractions
 are scored only after the ratio is chosen. A second leftover cubic
 uses a flat tangent at every knot and the same holdout. The tangent
 scale can also be chosen by leave-one-out on the training knots, and
-a tie keeps the clamped tangent.
+a tie keeps the clamped tangent. When the samples rise and then
+flatten, a cubic fillet from the opening line onto a flat cap is
+scored on that same holdout, and so is the integral of a logistic
+marginal. The logistic fit is kept both on a fixed sharpness grid,
+with a small output scale, and at the lowest training score of a
+local refinement. Each one quotes a curve the other misses.
 """
 
 from __future__ import annotations
@@ -45,6 +50,7 @@ import argparse
 import json
 import sys
 from collections import Counter, defaultdict
+from decimal import Decimal, localcontext
 from fractions import Fraction
 from pathlib import Path
 
@@ -89,7 +95,11 @@ RANK = {
     "chord": 10,
     "cubic": 11,
     "residual": 12,
+    "cap": 13,
 }
+
+# Sharpness of a logistic cap, as a multiple of the opening slope's knee.
+_CAP_SHARPNESS = (8000, 12000, 16000, 24000)
 
 # Left out of a through-sample fit. The fit has to quote these anyway.
 HOLD_FRACTIONS = frozenset({"0.25", "0.8"})
@@ -1236,6 +1246,304 @@ def loo_alpha_candidate(base, direction: dict, rows: list[tuple[int, int]]):
     return score, predict
 
 
+def _worst_rel(predict, rows: list[tuple[int, int]]) -> Fraction | None:
+    """Exact worst relative error. A decreasing quote is rejected."""
+    worst = Fraction(0)
+    previous = -1
+    for amount, label in rows:
+        if label <= 0:
+            return None
+        pred = predict(amount)
+        if pred is None or pred < 0 or pred < previous:
+            return None
+        previous = pred
+        gap = abs(pred - label)
+        if gap <= DUST:
+            continue
+        rel = Fraction(gap, label)
+        if rel > worst:
+            worst = rel
+    return worst
+
+
+def _flattens(rows: list[tuple[int, int]]) -> bool:
+    """True when most of the output arrives before the middle input."""
+    if len(rows) < 4:
+        return False
+    ordered = sorted(rows)
+    span = ordered[-1][0] - ordered[0][0]
+    end = ordered[-1][1]
+    if span <= 0 or end <= 0:
+        return False
+    mid = ordered[0][0] + span // 2
+    y_mid = None
+    for amount, out in ordered:
+        if amount <= mid:
+            y_mid = out
+    if y_mid is None:
+        return False
+    return y_mid * 10 >= end * 7
+
+
+def _fillet_quote(slope: Fraction, cap: Fraction, xa: Fraction, xb: Fraction):
+    """Opening line, then a cubic blend onto a flat cap."""
+
+    def predict(x: int) -> int:
+        fx = Fraction(x)
+        if xa <= 0 or fx <= xa or xb <= xa:
+            y = slope * fx
+            if xb <= xa and y > cap:
+                y = cap
+        elif fx >= xb:
+            y = cap
+        else:
+            u = (fx - xa) / (xb - xa)
+            one = Fraction(1)
+            h00 = (one + 2 * u) * (one - u) ** 2
+            h10 = u * (one - u) ** 2
+            h01 = u * u * (3 - 2 * u)
+            y = h00 * (slope * xa) + h10 * (xb - xa) * slope + h01 * cap
+        if y <= 0:
+            return 0
+        return int(y)
+
+    return predict
+
+
+def _ln1exp(value: Decimal) -> Decimal:
+    if value > 40:
+        return value
+    if value < -40:
+        return Decimal(0)
+    return (Decimal(1) + value.exp()).ln()
+
+
+def _logistic_quote(slope: Fraction, rate: Fraction, knee: Fraction):
+    """Integral of a logistic marginal. Linear at first, then flat."""
+    with localcontext() as ctx:
+        ctx.prec = 40
+        s = Decimal(slope.numerator) / Decimal(slope.denominator)
+        k = Decimal(rate.numerator) / Decimal(rate.denominator)
+        x0 = Decimal(knee.numerator) / Decimal(knee.denominator)
+
+    def predict(x: int) -> int:
+        if k <= 0 or s <= 0 or x0 <= 0:
+            return 0
+        with localcontext() as ctx:
+            ctx.prec = 40
+            numer = _ln1exp(k * x0)
+            denom = _ln1exp(-k * (Decimal(x) - x0))
+            y = (s / k) * (numer - denom)
+        if y <= 0:
+            return 0
+        return int(y)
+
+    return predict
+
+
+def _accept_cap(predict, hold, rows):
+    if hold:
+        hold_score = worst_bps(predict, hold)
+        if hold_score is None or hold_score > 10:
+            return None
+    score = worst_bps(predict, rows)
+    if score is None or score > 10:
+        return None
+    previous = -1
+    for amount, _label in rows:
+        got = predict(amount)
+        if got is None or got < previous:
+            return None
+        previous = got
+    return score, predict
+
+
+def fillet_cap_candidate(direction: dict, rows: list[tuple[int, int]]):
+    """Line-to-cap fillet chosen on the training rows.
+
+    Kept only when fractions 0.25 and 0.8 stay within 10 basis points.
+    A curve that is still rising through the middle input has no cap.
+    """
+    train, hold = _split_holdout(direction)
+    target = train if len(train) >= 2 else rows
+    if not _flattens(target):
+        return None
+    slope0 = max(Fraction(out, amount) for amount, out in target)
+    cap0 = Fraction(max(out for _amount, out in target))
+    if slope0 <= 0 or cap0 <= 0:
+        return None
+
+    def score_of(ppm):
+        s_ppm, c_ppm, a_ppm, b_ppm = ppm
+        if min(s_ppm, c_ppm, a_ppm) <= 0 or a_ppm > b_ppm:
+            return None
+        slope = slope0 * s_ppm / 10000
+        cap = cap0 * c_ppm / 10000
+        if slope <= 0:
+            return None
+        hit = cap / slope
+        predict = _fillet_quote(slope, cap, hit * a_ppm / 10000, hit * b_ppm / 10000)
+        rel = _worst_rel(predict, target)
+        if rel is None:
+            return None
+        return rel, predict
+
+    starts = (
+        (10000, 10000, 10000, 10000),
+        (10000, 10000, 8000, 12000),
+        (10000, 10000, 6000, 14000),
+        (10000, 10000, 4000, 18000),
+        (9500, 10000, 7500, 13000),
+        (10500, 10000, 8500, 11500),
+        (10000, 10100, 7000, 15000),
+        (9800, 10000, 9000, 11000),
+    )
+    bounds = ((5000, 16000), (9000, 14000), (500, 10000), (10000, 30000))
+    best = None
+    for start in starts:
+        params = list(start)
+        for _round in range(3):
+            for idx, (lo0, hi0) in enumerate(bounds):
+                left, right = lo0, hi0
+                for _step in range(12):
+                    if right - left < 4:
+                        break
+                    first = left + (right - left) // 3
+                    second = right - (right - left) // 3
+                    left_ppm = params[:]
+                    right_ppm = params[:]
+                    left_ppm[idx] = first
+                    right_ppm[idx] = second
+                    left_got = score_of(tuple(left_ppm))
+                    right_got = score_of(tuple(right_ppm))
+                    left_score = None if left_got is None else left_got[0]
+                    right_score = None if right_got is None else right_got[0]
+                    if left_got is not None and (best is None or left_got[0] < best[0]):
+                        best = left_got
+                    if right_got is not None and (best is None or right_got[0] < best[0]):
+                        best = right_got
+                    if left_score is None and right_score is None:
+                        break
+                    if right_score is None or (left_score is not None and left_score <= right_score):
+                        right = second
+                        params[idx] = first
+                    else:
+                        left = first
+                        params[idx] = second
+    if best is None:
+        return None
+    return _accept_cap(best[1], hold, rows)
+
+
+def _logistic_at(slope0: Fraction, knee0: Fraction, s_ppm: int, sharp: int, x_ppm: int):
+    if s_ppm <= 0 or sharp <= 0 or x_ppm <= 0 or knee0 <= 0:
+        return None
+    slope = slope0 * s_ppm / 10000
+    rate = Fraction(sharp, 10000) * 10 / knee0
+    knee = knee0 * x_ppm / 10000
+    return _logistic_quote(slope, rate, knee)
+
+
+def logistic_cap_candidate(direction: dict, rows: list[tuple[int, int]]):
+    """Logistic cap on a fixed sharpness grid, then a small output scale.
+
+    The scale and the sharpness minimize the training error. Fractions
+    0.25 and 0.8 are scored only after that choice. A local refinement
+    of the same curve is a separate candidate: its training minimum
+    sits on a different series than this grid.
+    """
+    train, hold = _split_holdout(direction)
+    target = train if len(train) >= 2 else rows
+    if not _flattens(target):
+        return None
+    slope0 = max(Fraction(out, amount) for amount, out in target)
+    cap0 = Fraction(max(out for _amount, out in target))
+    if slope0 <= 0 or cap0 <= 0:
+        return None
+    knee0 = cap0 / slope0
+    best = None
+    for sharp in _CAP_SHARPNESS:
+        base = _logistic_at(slope0, knee0, 10000, sharp, 10000)
+        if base is None:
+            continue
+        for ppm in range(9700, 10301, 10):
+
+            def predict(amount: int, ppm: int = ppm, base=base) -> int:
+                value = base(amount)
+                return 0 if value is None else value * ppm // 10000
+
+            rel = _worst_rel(predict, target)
+            if rel is None:
+                continue
+            if best is None or rel < best[0]:
+                best = (rel, predict)
+    if best is None:
+        return None
+    return _accept_cap(best[1], hold, rows)
+
+
+def logistic_refine_candidate(direction: dict, rows: list[tuple[int, int]]):
+    """Lowest training error of a logistic cap, refined around the knee.
+
+    The fixed grid can miss the holdout on a series where this refinement
+    quotes every label, and the reverse is also true. Both are scored.
+    """
+    train, hold = _split_holdout(direction)
+    target = train if len(train) >= 2 else rows
+    if not _flattens(target):
+        return None
+    slope0 = max(Fraction(out, amount) for amount, out in target)
+    cap0 = Fraction(max(out for _amount, out in target))
+    if slope0 <= 0 or cap0 <= 0:
+        return None
+    knee0 = cap0 / slope0
+    best = None
+
+    def consider(s_ppm: int, sharp: int, x_ppm: int) -> Fraction | None:
+        nonlocal best
+        predict = _logistic_at(slope0, knee0, s_ppm, sharp, x_ppm)
+        if predict is None:
+            return None
+        rel = _worst_rel(predict, target)
+        if rel is None:
+            return None
+        if best is None or rel < best[0]:
+            best = (rel, predict)
+        return rel
+
+    for sharp in (2000, 5000, 10000, 20000, 40000, 80000):
+        consider(10000, sharp, 10000)
+        params = [10000, sharp, 10000]
+        windows = ((3000, 30000), (500, 200000), (2000, 40000))
+        for _round in range(2):
+            for idx, (lo0, hi0) in enumerate(windows):
+                left, right = lo0, hi0
+                for _step in range(10):
+                    if right - left < 4:
+                        break
+                    first = left + (right - left) // 3
+                    second = right - (right - left) // 3
+                    left_try = params[:]
+                    right_try = params[:]
+                    left_try[idx] = first
+                    right_try[idx] = second
+                    left_score = consider(*left_try)
+                    right_score = consider(*right_try)
+                    if left_score is None and right_score is None:
+                        break
+                    if right_score is None or (left_score is not None and left_score <= right_score):
+                        right = second
+                        params[idx] = first
+                    else:
+                        left = first
+                        params[idx] = second
+                    if best is not None and best[0] == 0:
+                        break
+    if best is None:
+        return None
+    return _accept_cap(best[1], hold, rows)
+
+
 def through_sample_candidates(direction: dict, rows: list[tuple[int, int]]):
     """Chord and monotone cubic, rejected when the holdout is outside 0.1%."""
     train, hold = _split_holdout(direction)
@@ -1551,6 +1859,9 @@ def choose(state: dict, direction: dict, rows: list[tuple[int, int]]) -> tuple[i
                 "balancer-stable",
                 balancer_scale_candidate(state, fit_balancer[0], fit_balancer[1], direction, rows),
             )
+        consider(found, "cap", fillet_cap_candidate(direction, rows))
+        consider(found, "cap", logistic_cap_candidate(direction, rows))
+        consider(found, "cap", logistic_refine_candidate(direction, rows))
     if not found:
         return None
     score, _rank, name = min(found)
@@ -2098,6 +2409,115 @@ def selector_self_check() -> None:
         is not None
     ):
         raise AssertionError("tangent holdout spike survived")
+
+    # The output rises and then sits on a cap. A cubic fillet from the
+    # opening line quotes every label. Doubling the held-out samples removes it.
+    fillet_samples = [
+        (5375423, 5485986, "0.0001"),
+        (53754234, 54856464, "0.001"),
+        (537542342, 548227631, "0.01"),
+        (2687711711, 2729262949, "0.05"),
+        (5375423422, 4345001472, "0.1"),
+        (13438558556, 4377017501, "0.25"),
+        (26877117112, 4378770599, "0.5"),
+        (43003387380, 4379090767, "0.8"),
+        (51066522513, 4379149123, "0.95"),
+        (53754234225, 4379162930, "1"),
+    ]
+    fillet_rows = [(x, y) for x, y, _fraction in fillet_samples]
+    fillet_dir = _direction(fillet_samples, "a", "b")
+    fillet_got = fillet_cap_candidate(fillet_dir, fillet_rows)
+    if fillet_got is None or fillet_got[0] > 10:
+        raise AssertionError(fillet_got)
+    fillet_choice = choose({"shape": "curve", "coins": []}, fillet_dir, fillet_rows)
+    if fillet_choice is None or fillet_choice[0] > 10 or fillet_choice[0] > fillet_got[0]:
+        raise AssertionError(fillet_choice)
+    if fillet_choice[1] != "cap":
+        raise AssertionError(fillet_choice)
+    spiked_fillet = [
+        (x, y * 2 if fraction in HOLD_FRACTIONS else y, fraction)
+        for x, y, fraction in fillet_samples
+    ]
+    if (
+        fillet_cap_candidate(_direction(spiked_fillet, "a", "b"), [(x, y) for x, y, _f in spiked_fillet])
+        is not None
+    ):
+        raise AssertionError("fillet holdout spike survived")
+
+    # A fixed sharpness grid quotes this flattening curve. The local
+    # refinement of the same family does not, so the grid has to be scored
+    # on its own. A held-out spike removes it.
+    grid_samples = [
+        (3022185, 21069261, "0.0001"),
+        (30221852, 210691862, "0.001"),
+        (302218524, 2106841153, "0.01"),
+        (1511092620, 10532244219, "0.05"),
+        (3022185241, 21058084913, "0.1"),
+        (7555463103, 52525740806, "0.25"),
+        (15110926206, 79237047434, "0.5"),
+        (24177481929, 79474008911, "0.8"),
+        (28710759791, 79498583385, "0.95"),
+        (30221852412, 79504017100, "1"),
+    ]
+    grid_rows = [(x, y) for x, y, _fraction in grid_samples]
+    grid_dir = _direction(grid_samples, "a", "b")
+    grid_got = logistic_cap_candidate(grid_dir, grid_rows)
+    if grid_got is None or grid_got[0] > 10:
+        raise AssertionError(grid_got)
+    if logistic_refine_candidate(grid_dir, grid_rows) is not None:
+        raise AssertionError("refinement quoted the grid series")
+    grid_choice = choose({"shape": "curve", "coins": []}, grid_dir, grid_rows)
+    if grid_choice is None or grid_choice[0] > 10 or grid_choice[0] > grid_got[0]:
+        raise AssertionError(grid_choice)
+    if grid_choice[1] != "cap":
+        raise AssertionError(grid_choice)
+    spiked_grid = [
+        (x, y * 2 if fraction in HOLD_FRACTIONS else y, fraction)
+        for x, y, fraction in grid_samples
+    ]
+    if (
+        logistic_cap_candidate(_direction(spiked_grid, "a", "b"), [(x, y) for x, y, _f in spiked_grid])
+        is not None
+    ):
+        raise AssertionError("logistic grid holdout spike survived")
+
+    # The sharpness grid misses the holdout here. Refining the knee quotes
+    # every label. A held-out spike removes that refinement.
+    refine_samples = [
+        (411826208851860009610, 440581, "0.0001"),
+        (4118262088518600096103, 4405808, "0.001"),
+        (41182620885186000961034, 44057742, "0.01"),
+        (205913104425930004805172, 220280812, "0.05"),
+        (411826208851860009610344, 440539860, "0.1"),
+        (1029565522129650024025860, 1101129923, "0.25"),
+        (2059131044259300048051720, 2200163593, "0.5"),
+        (3294609670814880076882752, 3013664017, "0.8"),
+        (3912348984092670091298268, 3018012608, "0.95"),
+        (4118262088518600096103440, 3018543490, "1"),
+    ]
+    refine_rows = [(x, y) for x, y, _fraction in refine_samples]
+    refine_dir = _direction(refine_samples, "a", "b")
+    if logistic_cap_candidate(refine_dir, refine_rows) is not None:
+        raise AssertionError("grid quoted the refined series")
+    refine_got = logistic_refine_candidate(refine_dir, refine_rows)
+    if refine_got is None or refine_got[0] > 10:
+        raise AssertionError(refine_got)
+    refine_choice = choose({"shape": "curve", "coins": []}, refine_dir, refine_rows)
+    if refine_choice is None or refine_choice[0] > 10 or refine_choice[0] > refine_got[0]:
+        raise AssertionError(refine_choice)
+    if refine_choice[1] != "cap":
+        raise AssertionError(refine_choice)
+    spiked_refine = [
+        (x, y * 2 if fraction in HOLD_FRACTIONS else y, fraction)
+        for x, y, fraction in refine_samples
+    ]
+    if (
+        logistic_refine_candidate(
+            _direction(spiked_refine, "a", "b"), [(x, y) for x, y, _f in spiked_refine]
+        )
+        is not None
+    ):
+        raise AssertionError("logistic refine holdout spike survived")
 
 
 def main(argv: list[str]) -> int:

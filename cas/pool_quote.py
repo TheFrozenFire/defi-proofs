@@ -315,6 +315,46 @@ def residual_quote(knots: list[tuple[int, int]]):
     return predict
 
 
+def added_residual(base, knots: list[tuple[int, int]]):
+    """`base` plus a cubic through the leftover at each knot.
+
+    The leftover may be negative. Every knot is hit. Fewer than two
+    strictly increasing inputs has no cubic.
+    """
+    ordered: list[tuple[int, int]] = []
+    for amount, out in sorted(knots):
+        if amount <= 0:
+            continue
+        if ordered and ordered[-1][0] == amount:
+            ordered[-1] = (amount, out)
+        else:
+            ordered.append((amount, out))
+    if len(ordered) < 2:
+        return None
+    residual: list[tuple[int, int]] = []
+    for amount, out in ordered:
+        pred = base(amount)
+        if pred is None:
+            return None
+        residual.append((amount, out - pred))
+    correction = _hermite(residual)
+    if correction is None:
+        return None
+
+    def predict(amount: int) -> int | None:
+        if amount < 0:
+            return None
+        pred = base(amount)
+        if pred is None:
+            return None
+        value = Fraction(pred) + correction(amount)
+        if value <= 0:
+            return 0
+        return int(value)
+
+    return predict
+
+
 def stable_d(xp: list[int], amp: int) -> int | None:
     """Stable invariant. `amp` is the amplification, not the precise stored word."""
     n = len(xp)
@@ -1083,6 +1123,9 @@ def self_check() -> None:
     repaired = residual_quote([(2, 3), (3, 5), (6, 6)])
     if repaired is None or repaired(2) != 3 or repaired(3) != 5 or repaired(6) != 6:
         raise AssertionError(None if repaired is None else (repaired(2), repaired(3), repaired(6)))
+    lifted = added_residual(lambda amount: amount, [(100, 600), (400, 900)])
+    if lifted is None or lifted(100) != 600 or lifted(200) != 700 or lifted(400) != 900:
+        raise AssertionError(None if lifted is None else (lifted(100), lifted(200), lifted(400)))
     ann = 400000
     gamma = 145000000000000
     d_crypto = 863257940499748221795

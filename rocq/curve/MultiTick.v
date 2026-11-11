@@ -1,7 +1,7 @@
 From Stdlib Require Import ZArith.
 From Stdlib Require Import Lia.
+From RocqProofs Require Import ZCancel.
 From DeFiProofs Require Import curve.ConstantProduct.
-From DeFiProofs Require Import route.Split.
 
 Open Scope Z_scope.
 

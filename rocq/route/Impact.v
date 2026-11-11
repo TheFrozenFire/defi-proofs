@@ -24,17 +24,18 @@ Set Default Proof Using "Type".
     statement as [k * dx * (m - n) <= n * x]. *)
 Theorem impact_ceiling_iff :
   forall x k dx n m,
-  n * x - k * dx * (m - n) = n * (x + k * dx) - k * dx * m.
+  n * x - k * dx * (m - n) = n * cp_den x k dx - k * dx * m.
 Proof.
-  intros x k dx n m. ring.
+  intros x k dx n m. unfold cp_den. ring.
 Qed.
 
 Theorem impact_ceiling_input :
   forall x k dx n m,
   0 <= n -> n <= m ->
-  (k * dx * (m - n) <= n * x <-> k * dx * m <= n * (x + k * dx)).
+  (k * dx * (m - n) <= n * x <-> k * dx * m <= n * cp_den x k dx).
 Proof.
   intros x k dx n m Hn Hnm.
+  unfold cp_den.
   assert (E : n * x - k * dx * (m - n) = n * (x + k * dx) - k * dx * m) by ring.
   split; intros Hle; lia.
 Qed.
@@ -44,9 +45,10 @@ Qed.
 Theorem impact_ceiling_output :
   forall x y k dx n m,
   k * dx * (m - n) = n * x ->
-  y * k * dx * m = y * n * (x + k * dx).
+  y * k * dx * m = y * n * cp_den x k dx.
 Proof.
   intros x y k dx n m Hceil.
+  unfold cp_den.
   assert (Egap : n * x - k * dx * (m - n) = 0) by lia.
   assert (E0 : y * (n * x - k * dx * (m - n)) = 0) by (rewrite Egap; ring).
   assert (E : y * n * (x + k * dx) - y * k * dx * m
@@ -59,9 +61,10 @@ Theorem impact_output_under_ceiling :
   forall x y k dx n m,
   0 <= y -> 0 <= k -> 0 <= dx -> 0 <= n -> n <= m ->
   k * dx * (m - n) <= n * x ->
-  y * k * dx * m <= y * n * (x + k * dx).
+  y * k * dx * m <= y * n * cp_den x k dx.
 Proof.
   intros x y k dx n m Hy Hk Hdx Hn Hnm Hceil.
+  unfold cp_den.
   assert (E : y * n * (x + k * dx) - y * k * dx * m
               = y * (n * x - k * dx * (m - n))) by ring.
   assert (Hgap : 0 <= n * x - k * dx * (m - n)) by lia.

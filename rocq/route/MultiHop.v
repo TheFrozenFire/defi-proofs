@@ -33,10 +33,10 @@ Qed.
 (** Cleared two-hop output. The first hop quotes [y1 * k1 * dx / (x1 + k1 * dx)],
     and the second hop takes that quote as its input. *)
 Definition hop_num (y1 k1 y2 k2 dx : Z) : Z :=
-  y2 * k2 * y1 * k1 * dx.
+  y2 * k2 * cp_num y1 k1 dx.
 
 Definition hop_den (x1 k1 x2 y1 k2 dx : Z) : Z :=
-  x2 * (x1 + k1 * dx) + k2 * y1 * k1 * dx.
+  x2 * cp_den x1 k1 dx + k2 * cp_num y1 k1 dx.
 
 Theorem two_hop_subadditive :
   forall x1 y1 k1 x2 y2 k2 a b,
@@ -50,7 +50,7 @@ Theorem two_hop_subadditive :
      * hop_den x1 k1 x2 y1 k2 (a + b).
 Proof.
   intros x1 y1 k1 x2 y2 k2 a b Hx1 Hy1 Hk1 Hx2 Hy2 Hk2 Ha Hb.
-  unfold hop_num, hop_den.
+  unfold hop_num, hop_den, cp_num, cp_den.
   assert (E :
     (y2 * k2 * y1 * k1 * a * (x2 * (x1 + k1 * b) + k2 * y1 * k1 * b)
      + y2 * k2 * y1 * k1 * b * (x2 * (x1 + k1 * a) + k2 * y1 * k1 * a))

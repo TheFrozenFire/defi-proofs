@@ -149,29 +149,9 @@ Qed.
 
 (** ** Backward from the output
 
-    The input that buys a target output [q] from a constant-product
-    pool is [x * q / (k * (y - q))]. A larger target costs more input.
-    Cleared, the comparison never divides. A basket of weight [r]
-    asks for output [Q * r], so the same fact is monotone in [Q]. *)
-
-Theorem cp_backward_monotone :
-  forall x y k q1 q2,
-  0 <= x -> 0 <= y -> 0 <= k ->
-  0 <= q1 -> q1 <= q2 -> q2 <= y ->
-  x * q1 * (k * (y - q2)) <= x * q2 * (k * (y - q1)).
-Proof.
-  intros x y k q1 q2 Hx Hy Hk Hq1 Hle Hq2.
-  assert (E : x * q2 * (k * (y - q1)) - x * q1 * (k * (y - q2))
-              = x * k * (q2 - q1) * y) by ring.
-  assert (Hstep : 0 <= q2 - q1) by lia.
-  assert (Hxk : 0 <= x * k) by (apply Z.mul_nonneg_nonneg; lia).
-  assert (Hleft : 0 <= (x * k) * (q2 - q1)).
-  { apply Z.mul_nonneg_nonneg; assumption. }
-  assert (Hnn : 0 <= (x * k) * (q2 - q1) * y).
-  { apply Z.mul_nonneg_nonneg. exact Hleft. exact Hy. }
-  assert (Eassoc : x * k * (q2 - q1) * y = (x * k) * (q2 - q1) * y) by ring.
-  lia.
-Qed.
+    [cp_backward_monotone] is the constant-product fact: a larger
+    target costs more input. A basket of weight [r] asks for output
+    [Q * r], so the same fact is monotone in [Q]. *)
 
 Theorem basket_backward_monotone :
   forall x y k r Q1 Q2,

@@ -1,6 +1,7 @@
 From Stdlib Require Import ZArith.
 From Stdlib Require Import Lia.
 From Stdlib Require Import List.
+From RocqProofs Require Import ZCancel.
 
 Open Scope Z_scope.
 
@@ -17,16 +18,6 @@ Set Default Proof Using "Type".
     every concave curve through the same knots, and its backward cost
     is the same chain with the axes swapped. A flat tail past the last
     accepted input keeps the concavity and makes the capacity finite. *)
-
-Lemma le_cancel_pos_r :
-  forall a b c, 0 < c -> a * c <= b * c -> a <= b.
-Proof.
-  intros a b c Hc Hab.
-  destruct (Z.lt_trichotomy a b) as [Hlt | [Heq | Hgt]].
-  - lia.
-  - lia.
-  - exfalso. apply (Z.mul_lt_mono_pos_r c) in Hgt; lia.
-Qed.
 
 (** ** Chains *)
 
@@ -274,28 +265,9 @@ Proof.
   unfold chord_num in Hi. lia.
 Qed.
 
-(** ** Backward cost *)
+(** ** Backward cost
 
-Theorem ratio_ge_trans :
-  forall a b c d e f,
-  0 < b -> 0 < d -> 0 < f ->
-  c * b <= a * d ->
-  e * d <= c * f ->
-  e * b <= a * f.
-Proof.
-  intros a b c d e f Hb Hd Hf H1 H2.
-  assert (H3 : c * b * f <= a * d * f).
-  { apply Z.mul_le_mono_nonneg_r; lia. }
-  assert (H4 : e * d * b <= c * f * b).
-  { apply Z.mul_le_mono_nonneg_r; lia. }
-  assert (E1 : c * b * f = c * f * b) by ring.
-  assert (E2 : a * d * f = a * f * d) by ring.
-  assert (E3 : e * d * b = e * b * d) by ring.
-  assert (Hprod : e * b * d <= a * f * d) by lia.
-  apply le_cancel_pos_r with (c := d); lia.
-Qed.
-
-(** Swapping the axes turns falling output-slopes into rising
+    Swapping the axes turns falling output-slopes into rising
     input-slopes. The backward cost is convex, and strictly increasing
     when every piece has positive output. *)
 

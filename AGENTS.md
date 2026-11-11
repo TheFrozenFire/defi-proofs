@@ -11,8 +11,9 @@ these before adding a definition, a proof, or a witness.
   (`-R ../../rocq-proofs RocqProofs`). Prefer a focused file over
   growing an unrelated one.
 - **DeFi-specific model + proofs → `rocq/<domain>/`.** Logical path
-  `DeFiProofs.<domain>`. Domains are `curve` (one pool), `route`
-  (composition, cost, and the mint), `search` (backward bisection,
+  `DeFiProofs.<domain>`. Domains are `curve` (one pool, including
+  its backward quote), `route` (price impact, hops, and the mint),
+  `search` (backward bisection,
   conduits, and candidate ranking), and `fit` (increasing concave
   quotes and their slope-merge). Instantiate the library. Do not
   re-derive it. Write the proof against the formula modeled here.
@@ -90,8 +91,7 @@ sandbox is `/home/jmart/git/TheFrozenFire`.
 - **Rocq 9.1** (`rocq compile`), `From Stdlib Require Import`,
   `-native-compiler no`, opam switch `rocq-lsp`.
   `rocq/run-check.sh` builds `../rocq-proofs` and then this tree.
-  `curve/MultiTick.v` compiles after `route/Split.v`: the tangent
-  bound uses that file's cancellation lemma.
+  Cancellation lemmas live in `RocqProofs.ZCancel`.
 - **PARI/GP** (`gp`). `gp -q` exits 0 even on `error()`. Witnesses go
   through the harness `tooling/cas-gate.sh`.
 - `bash run-check.sh` runs CAS, then Rocq. A missing tool skips.

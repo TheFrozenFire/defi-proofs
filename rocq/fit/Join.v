@@ -1,5 +1,6 @@
 From Stdlib Require Import ZArith.
 From Stdlib Require Import Lia.
+From RocqProofs Require Import ZCancel.
 From DeFiProofs Require Import fit.Hyperbola.
 
 Open Scope Z_scope.
@@ -13,25 +14,6 @@ Set Default Proof Using "Type".
     concave across the join, and so do two hyperbolas that meet in
     value and in that slope test. Triples that sit entirely on one
     hyperbola are [hyp_three_concave]. *)
-
-Lemma ratio_ge_trans :
-  forall a b c d e f,
-  0 < b -> 0 < d -> 0 < f ->
-  c * b <= a * d ->
-  e * d <= c * f ->
-  e * b <= a * f.
-Proof.
-  intros a b c d e f Hb Hd Hf Hleft Hright.
-  assert (H3 : c * b * f <= a * d * f).
-  { apply Z.mul_le_mono_nonneg_r; lia. }
-  assert (H4 : e * d * b <= c * f * b).
-  { apply Z.mul_le_mono_nonneg_r; lia. }
-  assert (E1 : c * b * f = c * f * b) by ring.
-  assert (E2 : a * d * f = a * f * d) by ring.
-  assert (E3 : e * d * b = e * b * d) by ring.
-  assert (Hprod : e * b * d <= a * f * d) by lia.
-  apply le_cancel_pos_r with (c := d); lia.
-Qed.
 
 (** ** Two linear pieces *)
 

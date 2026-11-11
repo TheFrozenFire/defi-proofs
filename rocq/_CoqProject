@@ -7,12 +7,11 @@ curve/WeightedPool.v
 curve/StableSwap.v
 curve/CubicStable.v
 curve/Concentrated.v
-route/Depletion.v
+curve/MultiTick.v
 route/Impact.v
 route/MultiHop.v
 route/Split.v
 route/Leontief.v
-curve/MultiTick.v
 search/Bisect.v
 search/Conduit.v
 search/Ranking.v

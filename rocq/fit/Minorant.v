@@ -1,6 +1,7 @@
 From Stdlib Require Import ZArith.
 From Stdlib Require Import Lia.
 From Stdlib Require Import List.
+From RocqProofs Require Import ZCancel.
 From DeFiProofs Require Import fit.Piecewise.
 
 Open Scope Z_scope.

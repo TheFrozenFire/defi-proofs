@@ -9,8 +9,8 @@ Set Default Proof Using "Type".
 
 (** * Slope Merge
 
-    The conduit of two increasing concave curves is the merge of their
-    marginal slopes, steepest first. That split dominates every other
+    The slope merge of two increasing concave curves takes the steeper
+    marginal first. That split dominates every other
     division of the same input, and the merged curve stays increasing
     and concave. The pointwise maximum of the two curves need not be
     concave: an upward kink appears where the lower curve is still

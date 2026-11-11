@@ -1,5 +1,6 @@
 \\ 05_split.gp
-\\ Integer witnesses for DeFiProofs.route.Split.
+\\ Integer witnesses for DeFiProofs.route.Split and the two-leg
+\\ mint in DeFiProofs.route.Leontief.
 \\ Two constant-product legs share a budget B.
 \\ Theorems: cp_split_ratio_monotone, cp_split_ratio_strict,
 \\ leontief_leg_monotone, leontief_below_balance, leontief_above_balance.

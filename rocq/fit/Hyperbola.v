@@ -1,5 +1,6 @@
 From Stdlib Require Import ZArith.
 From Stdlib Require Import Lia.
+From RocqProofs Require Import ZCancel.
 
 Open Scope Z_scope.
 
@@ -16,23 +17,6 @@ Set Default Proof Using "Type".
     exactly when a polynomial residual is zero, and that residual is
     the acceptance test. The backward input is the same relation solved
     for [x]. *)
-
-Lemma le_cancel_pos_r :
-  forall a b c, 0 < c -> a * c <= b * c -> a <= b.
-Proof.
-  intros a b c Hc Hab.
-  destruct (Z.lt_trichotomy a b) as [Hlt | [Heq | Hgt]].
-  - lia.
-  - lia.
-  - exfalso. apply (Z.mul_lt_mono_pos_r c) in Hgt; lia.
-Qed.
-
-Lemma eq_cancel_pos_r :
-  forall a b c, 0 < c -> a * c = b * c -> a = b.
-Proof.
-  intros a b c Hc Heq.
-  apply Z.mul_cancel_r in Heq; lia.
-Qed.
 
 (** ** Shape *)
 

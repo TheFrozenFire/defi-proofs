@@ -21,9 +21,10 @@ in the Rocq tree.  Do not edit by hand.
 - L8: Constant Product
   - L25: Shape
   - L81: Invariant and inverse
-  - L110: Concavity
-  - L160: Marginal price
-  - L243: Accrued fee
+  - L110: Backward quote
+  - L183: Concavity
+  - L233: Marginal price
+  - L316: Accrued fee
 
 | Kind | Name | Line |
 |---|---|---:|
@@ -35,17 +36,21 @@ in the Rocq tree.  Do not edit by hand.
 | Theorem | `cp_invariant` | 85 |
 | Theorem | `cp_inverse_round_trip` | 95 |
 | Theorem | `cp_forward_of_inverse` | 105 |
-| Theorem | `cp_subadditive` | 115 |
-| Theorem | `cp_midpoint_concave` | 136 |
-| Theorem | `cp_spot_upper` | 164 |
-| Theorem | `cp_gap_exact` | 178 |
-| Theorem | `cp_gap_quadratic` | 188 |
-| Theorem | `cp_average_rate_decreasing` | 203 |
-| Theorem | `cp_marginal_decreasing` | 220 |
-| Theorem | `fee_product_growth` | 254 |
-| Theorem | `fee_round_trip_shortfall` | 266 |
-| Theorem | `fee_shortfall_factors` | 273 |
-| Theorem | `fee_round_trip_exact` | 280 |
+| Theorem | `depletion_input_reserve` | 117 |
+| Theorem | `depletion_output_reserve` | 135 |
+| Theorem | `depletion_combined` | 150 |
+| Theorem | `cp_backward_monotone` | 164 |
+| Theorem | `cp_subadditive` | 188 |
+| Theorem | `cp_midpoint_concave` | 209 |
+| Theorem | `cp_spot_upper` | 237 |
+| Theorem | `cp_gap_exact` | 251 |
+| Theorem | `cp_gap_quadratic` | 261 |
+| Theorem | `cp_average_rate_decreasing` | 276 |
+| Theorem | `cp_marginal_decreasing` | 293 |
+| Theorem | `fee_product_growth` | 327 |
+| Theorem | `fee_round_trip_shortfall` | 339 |
+| Theorem | `fee_shortfall_factors` | 346 |
+| Theorem | `fee_round_trip_exact` | 353 |
 
 ## `curve/CubicStable.v`
 
@@ -69,16 +74,16 @@ in the Rocq tree.  Do not edit by hand.
 
 ## `curve/StableSwap.v`
 
-- L8: Stable Swap
-  - L30: Peg and the product limit
-  - L98: Open comparison
+- L9: Stable Swap
+  - L31: Peg and the product limit
+  - L101: Open comparison
 
 | Kind | Name | Line |
 |---|---|---:|
-| Theorem | `stable_peg` | 36 |
-| Theorem | `stable_zero_A_equation` | 43 |
-| Theorem | `stable_zero_A_same_product` | 57 |
-| Theorem | `product_output_is_constant_product` | 88 |
+| Theorem | `stable_peg` | 37 |
+| Theorem | `stable_zero_A_equation` | 44 |
+| Theorem | `stable_zero_A_same_product` | 58 |
+| Theorem | `product_output_is_constant_product` | 89 |
 
 ## `curve/WeightedPool.v`
 
@@ -97,52 +102,49 @@ in the Rocq tree.  Do not edit by hand.
 
 ## `fit/Hyperbola.v`
 
-- L8: One Hyperbola
-  - L37: Shape
-  - L169: Two samples determine the curve
-  - L342: Backward input
+- L9: One Hyperbola
+  - L21: Shape
+  - L153: Two samples determine the curve
+  - L326: Backward input
 
 | Kind | Name | Line |
 |---|---|---:|
-| Lemma | `le_cancel_pos_r` | 20 |
-| Lemma | `eq_cancel_pos_r` | 30 |
-| Theorem | `hyp_below_asymptote` | 39 |
-| Theorem | `hyp_monotone` | 62 |
-| Theorem | `hyp_strict_mono` | 77 |
-| Theorem | `hyp_secant_identity` | 95 |
-| Theorem | `hyp_secants_fall` | 112 |
-| Theorem | `hyp_secant_ge_right_derivative` | 133 |
-| Theorem | `hyp_left_derivative_ge_secant` | 151 |
-| Lemma | `hyp_endpoint_clear` | 183 |
-| Lemma | `hyp_gap_is_cross` | 191 |
-| Lemma | `hyp_N_from_curve` | 200 |
-| Lemma | `hyp_cross_from_curve` | 220 |
-| Theorem | `hyperbola_third_point` | 255 |
-| Theorem | `hyperbola_off_curve` | 274 |
-| Theorem | `hyperbola_output_unique` | 287 |
-| Theorem | `two_point_positive` | 299 |
-| Theorem | `two_point_monotone` | 318 |
-| Theorem | `hyp_backward` | 344 |
-| Theorem | `hyp_backward_monotone` | 352 |
-| Theorem | `hyp_backward_strict` | 367 |
-| Theorem | `two_point_backward` | 385 |
-| Theorem | `hyp_three_concave` | 409 |
+| Theorem | `hyp_below_asymptote` | 23 |
+| Theorem | `hyp_monotone` | 46 |
+| Theorem | `hyp_strict_mono` | 61 |
+| Theorem | `hyp_secant_identity` | 79 |
+| Theorem | `hyp_secants_fall` | 96 |
+| Theorem | `hyp_secant_ge_right_derivative` | 117 |
+| Theorem | `hyp_left_derivative_ge_secant` | 135 |
+| Lemma | `hyp_endpoint_clear` | 167 |
+| Lemma | `hyp_gap_is_cross` | 175 |
+| Lemma | `hyp_N_from_curve` | 184 |
+| Lemma | `hyp_cross_from_curve` | 204 |
+| Theorem | `hyperbola_third_point` | 239 |
+| Theorem | `hyperbola_off_curve` | 258 |
+| Theorem | `hyperbola_output_unique` | 271 |
+| Theorem | `two_point_positive` | 283 |
+| Theorem | `two_point_monotone` | 302 |
+| Theorem | `hyp_backward` | 328 |
+| Theorem | `hyp_backward_monotone` | 336 |
+| Theorem | `hyp_backward_strict` | 351 |
+| Theorem | `two_point_backward` | 369 |
+| Theorem | `hyp_three_concave` | 393 |
 
 ## `fit/Join.v`
 
-- L9: Joining Two Concave Pieces
-  - L36: Two linear pieces
-  - L147: Two hyperbolic pieces
+- L10: Joining Two Concave Pieces
+  - L18: Two linear pieces
+  - L129: Two hyperbolic pieces
 
 | Kind | Name | Line |
 |---|---|---:|
-| Lemma | `ratio_ge_trans` | 17 |
-| Lemma | `left_chord_gap` | 38 |
-| Lemma | `right_chord_gap` | 55 |
-| Theorem | `linear_kink_cross` | 75 |
-| Theorem | `hyp_values_meet` | 149 |
-| Theorem | `hyp_join_slopes` | 174 |
-| Theorem | `hyp_join_concave` | 230 |
+| Lemma | `left_chord_gap` | 20 |
+| Lemma | `right_chord_gap` | 37 |
+| Theorem | `linear_kink_cross` | 57 |
+| Theorem | `hyp_values_meet` | 131 |
+| Theorem | `hyp_join_slopes` | 156 |
+| Theorem | `hyp_join_concave` | 212 |
 
 ## `fit/Merge.v`
 
@@ -162,77 +164,65 @@ in the Rocq tree.  Do not edit by hand.
 
 ## `fit/Minorant.v`
 
-- L10: Concave Minorants
-  - L20: Averages fall along a concave chain from the origin
-  - L165: The extension cap
-  - L189: A witness with no greatest minorant
+- L11: Concave Minorants
+  - L21: Averages fall along a concave chain from the origin
+  - L166: The extension cap
+  - L190: A witness with no greatest minorant
 
 | Kind | Name | Line |
 |---|---|---:|
-| Lemma | `origin_drop_first` | 22 |
-| Lemma | `avgs_fall` | 71 |
-| Theorem | `terminal_under_knot` | 132 |
-| Theorem | `minorant_terminal_le_sample` | 150 |
-| Theorem | `slope_iff_under_extension` | 170 |
-| Theorem | `sample_slopes_rise` | 196 |
-| Theorem | `ray_is_concave` | 207 |
-| Theorem | `greedy_is_concave` | 213 |
-| Theorem | `ray_under_samples` | 219 |
-| Theorem | `greedy_under_samples` | 225 |
-| Theorem | `ray_and_greedy_incomparable` | 231 |
-| Lemma | `rises_to_nine` | 237 |
-| Theorem | `efficiency_prefix_caps_terminal` | 250 |
-| Theorem | `no_pointwise_greatest_minorant` | 283 |
-| Theorem | `binding_average_is_seven` | 309 |
-| Theorem | `ray_meets_capacity` | 327 |
-| Theorem | `greedy_below_capacity` | 333 |
-| Theorem | `ray_piece_concave` | 343 |
+| Lemma | `origin_drop_first` | 23 |
+| Lemma | `avgs_fall` | 72 |
+| Theorem | `terminal_under_knot` | 133 |
+| Theorem | `minorant_terminal_le_sample` | 151 |
+| Theorem | `slope_iff_under_extension` | 171 |
+| Theorem | `sample_slopes_rise` | 197 |
+| Theorem | `ray_is_concave` | 208 |
+| Theorem | `greedy_is_concave` | 214 |
+| Theorem | `ray_under_samples` | 220 |
+| Theorem | `greedy_under_samples` | 226 |
+| Theorem | `ray_and_greedy_incomparable` | 232 |
+| Lemma | `rises_to_nine` | 238 |
+| Theorem | `efficiency_prefix_caps_terminal` | 251 |
+| Theorem | `no_pointwise_greatest_minorant` | 284 |
+| Theorem | `binding_average_is_seven` | 310 |
+| Theorem | `ray_meets_capacity` | 328 |
+| Theorem | `greedy_below_capacity` | 334 |
+| Theorem | `ray_piece_concave` | 344 |
 
 ## `fit/Piecewise.v`
 
-- L9: Piecewise-Linear Fit
-  - L31: Chains
-  - L195: Three knots
-  - L231: The chord under-quotes a concave curve
-  - L277: Backward cost
-  - L337: Flat tail
+- L10: Piecewise-Linear Fit
+  - L22: Chains
+  - L186: Three knots
+  - L222: The chord under-quotes a concave curve
+  - L268: Backward cost
+  - L309: Flat tail
 
 | Kind | Name | Line |
 |---|---|---:|
-| Lemma | `le_cancel_pos_r` | 21 |
-| Lemma | `last_one` | 51 |
-| Lemma | `last_cons` | 55 |
-| Lemma | `chain_cons3_tail` | 60 |
-| Lemma | `chain_ok_suffix` | 70 |
-| Lemma | `last_x_ge` | 83 |
-| Lemma | `chord_le_head` | 108 |
-| Lemma | `chain_end_y` | 174 |
-| Theorem | `span_left_ge_long` | 197 |
-| Theorem | `span_long_ge_right` | 210 |
-| Theorem | `three_increasing` | 223 |
-| Theorem | `concave_above_chord` | 236 |
-| Theorem | `chord_point_balances` | 249 |
-| Theorem | `interpolant_under_concave` | 265 |
-| Theorem | `ratio_ge_trans` | 279 |
-| Theorem | `swap_slopes_rise` | 302 |
-| Theorem | `inverse_on_piece` | 312 |
-| Theorem | `inverse_unique_on_piece` | 325 |
-| Theorem | `flat_tail_slope` | 339 |
-| Theorem | `flat_tail_constant` | 350 |
-| Theorem | `flat_tail_capacity` | 361 |
-| Theorem | `flat_tail_constant_ends` | 372 |
-| Theorem | `flat_above_capacity` | 384 |
-| Theorem | `origin_extension` | 399 |
-
-## `route/Depletion.v`
-
-- L8: Depletion
-
-| Kind | Name | Line |
-|---|---|---:|
-| Theorem | `depletion_input_reserve` | 15 |
-| Theorem | `depletion_output_reserve` | 33 |
-| Theorem | `depletion_combined` | 48 |
+| Lemma | `last_one` | 42 |
+| Lemma | `last_cons` | 46 |
+| Lemma | `chain_cons3_tail` | 51 |
+| Lemma | `chain_ok_suffix` | 61 |
+| Lemma | `last_x_ge` | 74 |
+| Lemma | `chord_le_head` | 99 |
+| Lemma | `chain_end_y` | 165 |
+| Theorem | `span_left_ge_long` | 188 |
+| Theorem | `span_long_ge_right` | 201 |
+| Theorem | `three_increasing` | 214 |
+| Theorem | `concave_above_chord` | 227 |
+| Theorem | `chord_point_balances` | 240 |
+| Theorem | `interpolant_under_concave` | 256 |
+| Theorem | `swap_slopes_rise` | 274 |
+| Theorem | `inverse_on_piece` | 284 |
+| Theorem | `inverse_unique_on_piece` | 297 |
+| Theorem | `flat_tail_slope` | 311 |
+| Theorem | `flat_tail_constant` | 322 |
+| Theorem | `flat_tail_capacity` | 333 |
+| Theorem | `flat_tail_constant_ends` | 344 |
+| Theorem | `flat_above_capacity` | 356 |
+| Theorem | `origin_extension` | 371 |
 
 ## `route/Impact.v`
 
@@ -242,14 +232,15 @@ in the Rocq tree.  Do not edit by hand.
 |---|---|---:|
 | Theorem | `impact_ceiling_iff` | 25 |
 | Theorem | `impact_ceiling_input` | 32 |
-| Theorem | `impact_ceiling_output` | 44 |
-| Theorem | `impact_output_under_ceiling` | 58 |
+| Theorem | `impact_ceiling_output` | 45 |
+| Theorem | `impact_output_under_ceiling` | 60 |
 
 ## `route/Leontief.v`
 
 - L11: Leontief Mint
   - L95: Several input caps
-  - L161: One budget, any number of legs
+  - L161: Two legs
+  - L253: One budget, any number of legs
 
 | Kind | Name | Line |
 |---|---|---:|
@@ -261,7 +252,10 @@ in the Rocq tree.  Do not edit by hand.
 | Theorem | `le_every_cap` | 126 |
 | Theorem | `past_the_min_breaks_a_cap` | 136 |
 | Theorem | `need_downward_closed` | 149 |
-| Theorem | `nleg_balance_maximizes` | 174 |
+| Theorem | `leontief_leg_monotone` | 168 |
+| Theorem | `leontief_below_balance` | 199 |
+| Theorem | `leontief_above_balance` | 211 |
+| Theorem | `nleg_balance_maximizes` | 266 |
 
 ## `route/MultiHop.v`
 
@@ -275,24 +269,19 @@ in the Rocq tree.  Do not edit by hand.
 ## `route/Split.v`
 
 - L9: Budget Split
-  - L27: Output ratio
-  - L96: Leontief mint
+  - L16: Output ratio
 
 | Kind | Name | Line |
 |---|---|---:|
-| Lemma | `le_cancel_pos_r` | 17 |
-| Theorem | `cp_split_ratio_monotone` | 29 |
-| Theorem | `cp_split_ratio_strict` | 60 |
-| Theorem | `leontief_leg_monotone` | 100 |
-| Theorem | `leontief_below_balance` | 133 |
-| Theorem | `leontief_above_balance` | 148 |
+| Theorem | `cp_split_ratio_monotone` | 18 |
+| Theorem | `cp_split_ratio_strict` | 49 |
 
 ## `search/Bisect.v`
 
 - L9: Bisect on the Basket
   - L19: One budget
   - L150: Backward from the output
-  - L193: Two budgets
+  - L173: Two budgets
 
 | Kind | Name | Line |
 |---|---|---:|
@@ -302,9 +291,8 @@ in the Rocq tree.  Do not edit by hand.
 | Theorem | `bisection_terminal` | 95 |
 | Lemma | `mid_strict_between` | 112 |
 | Theorem | `bisection_shrinks_the_bracket` | 133 |
-| Theorem | `cp_backward_monotone` | 157 |
-| Theorem | `basket_backward_monotone` | 176 |
-| Theorem | `joint_threshold_is_min` | 197 |
+| Theorem | `basket_backward_monotone` | 156 |
+| Theorem | `joint_threshold_is_min` | 177 |
 
 ## `search/Conduit.v`
 
@@ -332,4 +320,4 @@ in the Rocq tree.  Do not edit by hand.
 | Theorem | `candidate_order_irrelevant` | 52 |
 | Theorem | `dropping_a_better_candidate_loses` | 58 |
 
-_160 theorems/lemmas/corollaries/examples across 19 files._
+_154 theorems/lemmas/corollaries/examples across 18 files._

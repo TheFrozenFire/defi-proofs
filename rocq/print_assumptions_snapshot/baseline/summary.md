@@ -1,8 +1,8 @@
 # Print Assumptions snapshot — DeFiProofs
 
-**Headline:** all 160 named results are **Closed under the global context** — **0 load-bearing axioms** across the whole corpus.
+**Headline:** all 154 named results are **Closed under the global context** — **0 load-bearing axioms** across the whole corpus.
 
-Captured for 160 results across 19 files.
+Captured for 154 results across 18 files.
 
 Counts:
 
@@ -19,9 +19,8 @@ Counts:
 | `bisection_terminal` | 95 | 0 | 0 | OK |
 | `mid_strict_between` | 112 | 0 | 0 | OK |
 | `bisection_shrinks_the_bracket` | 133 | 0 | 0 | OK |
-| `cp_backward_monotone` | 157 | 0 | 0 | OK |
-| `basket_backward_monotone` | 176 | 0 | 0 | OK |
-| `joint_threshold_is_min` | 197 | 0 | 0 | OK |
+| `basket_backward_monotone` | 156 | 0 | 0 | OK |
+| `joint_threshold_is_min` | 177 | 0 | 0 | OK |
 
 ## Concentrated.v
 
@@ -54,17 +53,21 @@ Counts:
 | `cp_invariant` | 85 | 0 | 0 | OK |
 | `cp_inverse_round_trip` | 95 | 0 | 0 | OK |
 | `cp_forward_of_inverse` | 105 | 0 | 0 | OK |
-| `cp_subadditive` | 115 | 0 | 0 | OK |
-| `cp_midpoint_concave` | 136 | 0 | 0 | OK |
-| `cp_spot_upper` | 164 | 0 | 0 | OK |
-| `cp_gap_exact` | 178 | 0 | 0 | OK |
-| `cp_gap_quadratic` | 188 | 0 | 0 | OK |
-| `cp_average_rate_decreasing` | 203 | 0 | 0 | OK |
-| `cp_marginal_decreasing` | 220 | 0 | 0 | OK |
-| `fee_product_growth` | 254 | 0 | 0 | OK |
-| `fee_round_trip_shortfall` | 266 | 0 | 0 | OK |
-| `fee_shortfall_factors` | 273 | 0 | 0 | OK |
-| `fee_round_trip_exact` | 280 | 0 | 0 | OK |
+| `depletion_input_reserve` | 117 | 0 | 0 | OK |
+| `depletion_output_reserve` | 135 | 0 | 0 | OK |
+| `depletion_combined` | 150 | 0 | 0 | OK |
+| `cp_backward_monotone` | 164 | 0 | 0 | OK |
+| `cp_subadditive` | 188 | 0 | 0 | OK |
+| `cp_midpoint_concave` | 209 | 0 | 0 | OK |
+| `cp_spot_upper` | 237 | 0 | 0 | OK |
+| `cp_gap_exact` | 251 | 0 | 0 | OK |
+| `cp_gap_quadratic` | 261 | 0 | 0 | OK |
+| `cp_average_rate_decreasing` | 276 | 0 | 0 | OK |
+| `cp_marginal_decreasing` | 293 | 0 | 0 | OK |
+| `fee_product_growth` | 327 | 0 | 0 | OK |
+| `fee_round_trip_shortfall` | 339 | 0 | 0 | OK |
+| `fee_shortfall_factors` | 346 | 0 | 0 | OK |
+| `fee_round_trip_exact` | 353 | 0 | 0 | OK |
 
 ## CubicStable.v
 
@@ -75,41 +78,31 @@ Counts:
 | `cubic_inv_increasing_a` | 47 | 0 | 0 | OK |
 | `cubic_preserving_shrinks` | 71 | 0 | 0 | OK |
 
-## Depletion.v
-
-| Theorem | Line | total | load-bearing | status |
-|---|---:|---:|---:|---|
-| `depletion_input_reserve` | 15 | 0 | 0 | OK |
-| `depletion_output_reserve` | 33 | 0 | 0 | OK |
-| `depletion_combined` | 48 | 0 | 0 | OK |
-
 ## Hyperbola.v
 
 | Theorem | Line | total | load-bearing | status |
 |---|---:|---:|---:|---|
-| `le_cancel_pos_r` | 20 | 0 | 0 | OK |
-| `eq_cancel_pos_r` | 30 | 0 | 0 | OK |
-| `hyp_below_asymptote` | 39 | 0 | 0 | OK |
-| `hyp_monotone` | 62 | 0 | 0 | OK |
-| `hyp_strict_mono` | 77 | 0 | 0 | OK |
-| `hyp_secant_identity` | 95 | 0 | 0 | OK |
-| `hyp_secants_fall` | 112 | 0 | 0 | OK |
-| `hyp_secant_ge_right_derivative` | 133 | 0 | 0 | OK |
-| `hyp_left_derivative_ge_secant` | 151 | 0 | 0 | OK |
-| `hyp_endpoint_clear` | 183 | 0 | 0 | OK |
-| `hyp_gap_is_cross` | 191 | 0 | 0 | OK |
-| `hyp_N_from_curve` | 200 | 0 | 0 | OK |
-| `hyp_cross_from_curve` | 220 | 0 | 0 | OK |
-| `hyperbola_third_point` | 255 | 0 | 0 | OK |
-| `hyperbola_off_curve` | 274 | 0 | 0 | OK |
-| `hyperbola_output_unique` | 287 | 0 | 0 | OK |
-| `two_point_positive` | 299 | 0 | 0 | OK |
-| `two_point_monotone` | 318 | 0 | 0 | OK |
-| `hyp_backward` | 344 | 0 | 0 | OK |
-| `hyp_backward_monotone` | 352 | 0 | 0 | OK |
-| `hyp_backward_strict` | 367 | 0 | 0 | OK |
-| `two_point_backward` | 385 | 0 | 0 | OK |
-| `hyp_three_concave` | 409 | 0 | 0 | OK |
+| `hyp_below_asymptote` | 23 | 0 | 0 | OK |
+| `hyp_monotone` | 46 | 0 | 0 | OK |
+| `hyp_strict_mono` | 61 | 0 | 0 | OK |
+| `hyp_secant_identity` | 79 | 0 | 0 | OK |
+| `hyp_secants_fall` | 96 | 0 | 0 | OK |
+| `hyp_secant_ge_right_derivative` | 117 | 0 | 0 | OK |
+| `hyp_left_derivative_ge_secant` | 135 | 0 | 0 | OK |
+| `hyp_endpoint_clear` | 167 | 0 | 0 | OK |
+| `hyp_gap_is_cross` | 175 | 0 | 0 | OK |
+| `hyp_N_from_curve` | 184 | 0 | 0 | OK |
+| `hyp_cross_from_curve` | 204 | 0 | 0 | OK |
+| `hyperbola_third_point` | 239 | 0 | 0 | OK |
+| `hyperbola_off_curve` | 258 | 0 | 0 | OK |
+| `hyperbola_output_unique` | 271 | 0 | 0 | OK |
+| `two_point_positive` | 283 | 0 | 0 | OK |
+| `two_point_monotone` | 302 | 0 | 0 | OK |
+| `hyp_backward` | 328 | 0 | 0 | OK |
+| `hyp_backward_monotone` | 336 | 0 | 0 | OK |
+| `hyp_backward_strict` | 351 | 0 | 0 | OK |
+| `two_point_backward` | 369 | 0 | 0 | OK |
+| `hyp_three_concave` | 393 | 0 | 0 | OK |
 
 ## Impact.v
 
@@ -117,20 +110,19 @@ Counts:
 |---|---:|---:|---:|---|
 | `impact_ceiling_iff` | 25 | 0 | 0 | OK |
 | `impact_ceiling_input` | 32 | 0 | 0 | OK |
-| `impact_ceiling_output` | 44 | 0 | 0 | OK |
-| `impact_output_under_ceiling` | 58 | 0 | 0 | OK |
+| `impact_ceiling_output` | 45 | 0 | 0 | OK |
+| `impact_output_under_ceiling` | 60 | 0 | 0 | OK |
 
 ## Join.v
 
 | Theorem | Line | total | load-bearing | status |
 |---|---:|---:|---:|---|
-| `ratio_ge_trans` | 17 | 0 | 0 | OK |
-| `left_chord_gap` | 38 | 0 | 0 | OK |
-| `right_chord_gap` | 55 | 0 | 0 | OK |
-| `linear_kink_cross` | 75 | 0 | 0 | OK |
-| `hyp_values_meet` | 149 | 0 | 0 | OK |
-| `hyp_join_slopes` | 174 | 0 | 0 | OK |
-| `hyp_join_concave` | 230 | 0 | 0 | OK |
+| `left_chord_gap` | 20 | 0 | 0 | OK |
+| `right_chord_gap` | 37 | 0 | 0 | OK |
+| `linear_kink_cross` | 57 | 0 | 0 | OK |
+| `hyp_values_meet` | 131 | 0 | 0 | OK |
+| `hyp_join_slopes` | 156 | 0 | 0 | OK |
+| `hyp_join_concave` | 212 | 0 | 0 | OK |
 
 ## Leontief.v
 
@@ -144,7 +136,10 @@ Counts:
 | `le_every_cap` | 126 | 0 | 0 | OK |
 | `past_the_min_breaks_a_cap` | 136 | 0 | 0 | OK |
 | `need_downward_closed` | 149 | 0 | 0 | OK |
-| `nleg_balance_maximizes` | 174 | 0 | 0 | OK |
+| `leontief_leg_monotone` | 168 | 0 | 0 | OK |
+| `leontief_below_balance` | 199 | 0 | 0 | OK |
+| `leontief_above_balance` | 211 | 0 | 0 | OK |
+| `nleg_balance_maximizes` | 266 | 0 | 0 | OK |
 
 ## Merge.v
 
@@ -163,24 +158,24 @@ Counts:
 
 | Theorem | Line | total | load-bearing | status |
 |---|---:|---:|---:|---|
-| `origin_drop_first` | 22 | 0 | 0 | OK |
-| `avgs_fall` | 71 | 0 | 0 | OK |
-| `terminal_under_knot` | 132 | 0 | 0 | OK |
-| `minorant_terminal_le_sample` | 150 | 0 | 0 | OK |
-| `slope_iff_under_extension` | 170 | 0 | 0 | OK |
-| `sample_slopes_rise` | 196 | 0 | 0 | OK |
-| `ray_is_concave` | 207 | 0 | 0 | OK |
-| `greedy_is_concave` | 213 | 0 | 0 | OK |
-| `ray_under_samples` | 219 | 0 | 0 | OK |
-| `greedy_under_samples` | 225 | 0 | 0 | OK |
-| `ray_and_greedy_incomparable` | 231 | 0 | 0 | OK |
-| `rises_to_nine` | 237 | 0 | 0 | OK |
-| `efficiency_prefix_caps_terminal` | 250 | 0 | 0 | OK |
-| `no_pointwise_greatest_minorant` | 283 | 0 | 0 | OK |
-| `binding_average_is_seven` | 309 | 0 | 0 | OK |
-| `ray_meets_capacity` | 327 | 0 | 0 | OK |
-| `greedy_below_capacity` | 333 | 0 | 0 | OK |
-| `ray_piece_concave` | 343 | 0 | 0 | OK |
+| `origin_drop_first` | 23 | 0 | 0 | OK |
+| `avgs_fall` | 72 | 0 | 0 | OK |
+| `terminal_under_knot` | 133 | 0 | 0 | OK |
+| `minorant_terminal_le_sample` | 151 | 0 | 0 | OK |
+| `slope_iff_under_extension` | 171 | 0 | 0 | OK |
+| `sample_slopes_rise` | 197 | 0 | 0 | OK |
+| `ray_is_concave` | 208 | 0 | 0 | OK |
+| `greedy_is_concave` | 214 | 0 | 0 | OK |
+| `ray_under_samples` | 220 | 0 | 0 | OK |
+| `greedy_under_samples` | 226 | 0 | 0 | OK |
+| `ray_and_greedy_incomparable` | 232 | 0 | 0 | OK |
+| `rises_to_nine` | 238 | 0 | 0 | OK |
+| `efficiency_prefix_caps_terminal` | 251 | 0 | 0 | OK |
+| `no_pointwise_greatest_minorant` | 284 | 0 | 0 | OK |
+| `binding_average_is_seven` | 310 | 0 | 0 | OK |
+| `ray_meets_capacity` | 328 | 0 | 0 | OK |
+| `greedy_below_capacity` | 334 | 0 | 0 | OK |
+| `ray_piece_concave` | 344 | 0 | 0 | OK |
 
 ## MultiHop.v
 
@@ -200,30 +195,28 @@ Counts:
 
 | Theorem | Line | total | load-bearing | status |
 |---|---:|---:|---:|---|
-| `le_cancel_pos_r` | 21 | 0 | 0 | OK |
-| `last_one` | 51 | 0 | 0 | OK |
-| `last_cons` | 55 | 0 | 0 | OK |
-| `chain_cons3_tail` | 60 | 0 | 0 | OK |
-| `chain_ok_suffix` | 70 | 0 | 0 | OK |
-| `last_x_ge` | 83 | 0 | 0 | OK |
-| `chord_le_head` | 108 | 0 | 0 | OK |
-| `chain_end_y` | 174 | 0 | 0 | OK |
-| `span_left_ge_long` | 197 | 0 | 0 | OK |
-| `span_long_ge_right` | 210 | 0 | 0 | OK |
-| `three_increasing` | 223 | 0 | 0 | OK |
-| `concave_above_chord` | 236 | 0 | 0 | OK |
-| `chord_point_balances` | 249 | 0 | 0 | OK |
-| `interpolant_under_concave` | 265 | 0 | 0 | OK |
-| `ratio_ge_trans` | 279 | 0 | 0 | OK |
-| `swap_slopes_rise` | 302 | 0 | 0 | OK |
-| `inverse_on_piece` | 312 | 0 | 0 | OK |
-| `inverse_unique_on_piece` | 325 | 0 | 0 | OK |
-| `flat_tail_slope` | 339 | 0 | 0 | OK |
-| `flat_tail_constant` | 350 | 0 | 0 | OK |
-| `flat_tail_capacity` | 361 | 0 | 0 | OK |
-| `flat_tail_constant_ends` | 372 | 0 | 0 | OK |
-| `flat_above_capacity` | 384 | 0 | 0 | OK |
-| `origin_extension` | 399 | 0 | 0 | OK |
+| `last_one` | 42 | 0 | 0 | OK |
+| `last_cons` | 46 | 0 | 0 | OK |
+| `chain_cons3_tail` | 51 | 0 | 0 | OK |
+| `chain_ok_suffix` | 61 | 0 | 0 | OK |
+| `last_x_ge` | 74 | 0 | 0 | OK |
+| `chord_le_head` | 99 | 0 | 0 | OK |
+| `chain_end_y` | 165 | 0 | 0 | OK |
+| `span_left_ge_long` | 188 | 0 | 0 | OK |
+| `span_long_ge_right` | 201 | 0 | 0 | OK |
+| `three_increasing` | 214 | 0 | 0 | OK |
+| `concave_above_chord` | 227 | 0 | 0 | OK |
+| `chord_point_balances` | 240 | 0 | 0 | OK |
+| `interpolant_under_concave` | 256 | 0 | 0 | OK |
+| `swap_slopes_rise` | 274 | 0 | 0 | OK |
+| `inverse_on_piece` | 284 | 0 | 0 | OK |
+| `inverse_unique_on_piece` | 297 | 0 | 0 | OK |
+| `flat_tail_slope` | 311 | 0 | 0 | OK |
+| `flat_tail_constant` | 322 | 0 | 0 | OK |
+| `flat_tail_capacity` | 333 | 0 | 0 | OK |
+| `flat_tail_constant_ends` | 344 | 0 | 0 | OK |
+| `flat_above_capacity` | 356 | 0 | 0 | OK |
+| `origin_extension` | 371 | 0 | 0 | OK |
 
 ## Ranking.v
 
@@ -238,21 +231,17 @@ Counts:
 
 | Theorem | Line | total | load-bearing | status |
 |---|---:|---:|---:|---|
-| `le_cancel_pos_r` | 17 | 0 | 0 | OK |
-| `cp_split_ratio_monotone` | 29 | 0 | 0 | OK |
-| `cp_split_ratio_strict` | 60 | 0 | 0 | OK |
-| `leontief_leg_monotone` | 100 | 0 | 0 | OK |
-| `leontief_below_balance` | 133 | 0 | 0 | OK |
-| `leontief_above_balance` | 148 | 0 | 0 | OK |
+| `cp_split_ratio_monotone` | 18 | 0 | 0 | OK |
+| `cp_split_ratio_strict` | 49 | 0 | 0 | OK |
 
 ## StableSwap.v
 
 | Theorem | Line | total | load-bearing | status |
 |---|---:|---:|---:|---|
-| `stable_peg` | 36 | 0 | 0 | OK |
-| `stable_zero_A_equation` | 43 | 0 | 0 | OK |
-| `stable_zero_A_same_product` | 57 | 0 | 0 | OK |
-| `product_output_is_constant_product` | 88 | 0 | 0 | OK |
+| `stable_peg` | 37 | 0 | 0 | OK |
+| `stable_zero_A_equation` | 44 | 0 | 0 | OK |
+| `stable_zero_A_same_product` | 58 | 0 | 0 | OK |
+| `product_output_is_constant_product` | 89 | 0 | 0 | OK |
 
 ## WeightedPool.v
 

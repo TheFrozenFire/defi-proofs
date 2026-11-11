@@ -1,5 +1,6 @@
 From Stdlib Require Import ZArith.
 From Stdlib Require Import Lia.
+From DeFiProofs Require Import curve.ConstantProduct.
 
 Open Scope Z_scope.
 
@@ -83,14 +84,16 @@ Proof.
   exact Hprod.
 Qed.
 
-(** The reserve move that preserves the product is the constant-product
-    output: [(y - y') * (x + dx) = y * dx]. *)
+(** The reserve move that preserves the product is the fee-free
+    constant-product output. *)
 Theorem product_output_is_constant_product :
   forall x y dx y',
   x * y = (x + dx) * y' ->
-  (y - y') * (x + dx) = y * dx.
+  (y - y') * cp_den x 1 dx = cp_num y 1 dx.
 Proof.
   intros x y dx y' Heq.
+  unfold cp_num, cp_den.
+  replace (1 * dx) with dx by ring.
   assert (E : (y - y') * (x + dx) = y * (x + dx) - (x + dx) * y') by ring.
   rewrite E. rewrite <- Heq. ring.
 Qed.

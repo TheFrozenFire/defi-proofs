@@ -8,8 +8,8 @@ Proofs are in `rocq/`. PARI/GP witnesses are in `cas/`.
 
 | | |
 |---|---|
-| `rocq/curve/` | One pool: constant product, a weighted pool, a stable pool, the cubic stable invariant, and concentrated liquidity across a tick |
-| `rocq/route/` | How a quote composes: depletion, price impact, hops, and the mint |
+| `rocq/curve/` | One pool: constant product and its backward quote, a weighted pool, a stable pool, the cubic stable invariant, and concentrated liquidity across a tick |
+| `rocq/route/` | How a quote composes: price impact, hops, and the mint |
 | `rocq/search/` | Backward search for a basket: bisection, conduits, and ranking |
 | `rocq/fit/` | A quote for one direction, and merging two quotes by slope |
 

@@ -1,5 +1,6 @@
 \\ 07_depletion.gp
-\\ Integer witnesses for DeFiProofs.route.Depletion.
+\\ Integer witnesses for the backward quote in
+\\ DeFiProofs.curve.ConstantProduct.
 \\ The input that buys dy is x*dy / (k*(y-dy)). Cleared comparisons
 \\ never divide.
 \\ Theorems: depletion_input_reserve, depletion_output_reserve,

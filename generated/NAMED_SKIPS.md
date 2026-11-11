@@ -13,7 +13,7 @@ Generated.  Do not edit by hand.
 
 | Name | File | Line | Status | Used at |
 |---|---|---:|---|---|
-| `stable_dominates_cp_open_named` | `curve/StableSwap.v` | 105 | open | — |
+| `stable_dominates_cp_open_named` | `curve/StableSwap.v` | 108 | open | — |
 
 ## `NamedRefuse` constructors
 
@@ -31,9 +31,9 @@ comments; do not maintain this table by hand.
 
 | Closed result | File | Line |
 |---|---|---:|
-| `stable_peg` | `curve/StableSwap.v` | 36 |
-| `stable_zero_A_equation` | `curve/StableSwap.v` | 43 |
-| `stable_zero_A_same_product` | `curve/StableSwap.v` | 57 |
-| `product_output_is_constant_product` | `curve/StableSwap.v` | 88 |
+| `stable_peg` | `curve/StableSwap.v` | 37 |
+| `stable_zero_A_equation` | `curve/StableSwap.v` | 44 |
+| `stable_zero_A_same_product` | `curve/StableSwap.v` | 58 |
+| `product_output_is_constant_product` | `curve/StableSwap.v` | 89 |
 
 _0 refuses, 1 open targets, 0 used-as-hypothesis weaknesses, 4 does-not-discharge rows._

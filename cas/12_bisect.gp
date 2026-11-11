@@ -1,6 +1,7 @@
 \\ 12_bisect.gp
 \\ Integer witnesses for DeFiProofs.search.Bisect.
-\\ Theorems: cp_backward_monotone, basket_backward_monotone,
+\\ Theorems: basket_backward_monotone (cp_backward_monotone is
+\\ proved in DeFiProofs.curve.ConstantProduct),
 \\ threshold_exists, bisection_shrinks_the_bracket, joint_threshold_is_min.
 
 ok = 0; fail = 0;

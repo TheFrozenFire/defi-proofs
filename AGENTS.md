@@ -39,6 +39,8 @@ Names in new text are the shape names (`constant_product`,
 in `cas/select_fit.py`. The claim index is `docs/crosswalk.md`.
 The fitter is `docs/fit.md`. Directions outside the bar are
 `docs/fit-error.md`. The pair conduit is `docs/conduit.md`.
+The basket program is `docs/routing.md`. The shared ledger is
+`docs/depletion.md`.
 
 ## Core disciplines
 

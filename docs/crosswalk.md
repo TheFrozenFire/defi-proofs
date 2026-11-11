@@ -6,6 +6,8 @@ Each row is a claim, the Rocq file that proves it, and the PARI/GP witness.
 Fitting a labeled direction is [`fit.md`](fit.md).
 Directions outside that bar are [`fit-error.md`](fit-error.md).
 A pair conduit is [`conduit.md`](conduit.md).
+The basket program is [`routing.md`](routing.md).
+The shared ledger is [`depletion.md`](depletion.md).
 Theorem names and line numbers are [`../generated/COVERAGE.md`](../generated/COVERAGE.md).
 
 | Claim | Rocq | CAS |

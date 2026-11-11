@@ -62,4 +62,4 @@ Every segment names its action. A plan uses an action in at most one conduit, an
 
 A concave quote through the origin is subadditive, so two separate uses of one conduit pay at most one use of it. The action names already forbid the second use.
 
-A path through a third token is a composition of conduits. The pair conduit has one input token and one output token.
+A path through a third token is a composition of conduits. The pair conduit has one input token and one output token. The basket over a network of pools is [routing.md](routing.md). Pools that appear in more than one conduit share the ledger in [depletion.md](depletion.md).

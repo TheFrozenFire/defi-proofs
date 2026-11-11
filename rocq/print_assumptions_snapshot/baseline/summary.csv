@@ -85,7 +85,8 @@ Leontief.v,need_downward_closed,149,0,0,OK
 Leontief.v,leontief_leg_monotone,168,0,0,OK
 Leontief.v,leontief_below_balance,199,0,0,OK
 Leontief.v,leontief_above_balance,211,0,0,OK
-Leontief.v,nleg_balance_maximizes,266,0,0,OK
+Leontief.v,nleg_tight_leg,265,0,0,OK
+Leontief.v,nleg_balance_maximizes,336,0,0,OK
 Merge.v,min_window_grows,28,0,0,OK
 Merge.v,cap_increment_bounded,39,0,0,OK
 Merge.v,exchange_gain,57,0,0,OK

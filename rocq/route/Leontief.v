@@ -259,6 +259,76 @@ Record Pool := mkPool {
   pool_r : Z
 }.
 
+(** Some leg received no more input than at the balance point.
+    That leg is supported at the smaller input and tight at the
+    balance input. *)
+Lemma nleg_tight_leg :
+  forall (pools : list Pool) (dxs dxstar : list Z) (Q Q' : Z),
+  length pools = length dxs ->
+  length dxs = length dxstar ->
+  sumZ dxs = sumZ dxstar ->
+  dxs <> nil ->
+  Forall (fun d => 0 <= d) dxs ->
+  Forall (fun d => 0 <= d) dxstar ->
+  Forall (fun p => 0 <= pool_x p /\ 0 <= pool_y p /\ 0 <= pool_k p /\ 0 < pool_r p) pools ->
+  Forall2 (fun p dx =>
+    0 < cp_den (pool_x p) (pool_k p) dx /\
+    Q * pool_r p * cp_den (pool_x p) (pool_k p) dx
+      = cp_num (pool_y p) (pool_k p) dx) pools dxstar ->
+  Forall2 (fun p dx =>
+    0 < cp_den (pool_x p) (pool_k p) dx /\
+    Q' * pool_r p * cp_den (pool_x p) (pool_k p) dx
+      <= cp_num (pool_y p) (pool_k p) dx) pools dxs ->
+  exists (p : Pool) (dx dxS : Z),
+    (0 <= pool_x p /\ 0 <= pool_y p /\ 0 <= pool_k p /\ 0 < pool_r p) /\
+    0 <= dx /\ dx <= dxS /\
+    (0 < cp_den (pool_x p) (pool_k p) dx /\
+     Q' * pool_r p * cp_den (pool_x p) (pool_k p) dx
+       <= cp_num (pool_y p) (pool_k p) dx) /\
+    (0 < cp_den (pool_x p) (pool_k p) dxS /\
+     Q * pool_r p * cp_den (pool_x p) (pool_k p) dxS
+       = cp_num (pool_y p) (pool_k p) dxS).
+Proof.
+  intros pools dxs dxstar Q Q' HlenP Hlen Hsum Hnil Hdxs Hdxstar Hpools Htight Hsup.
+  assert (Hs_in : forall z, In z dxs -> 0 <= z).
+  { intros z Hin. rewrite Forall_forall in Hdxs. apply Hdxs. exact Hin. }
+  assert (Hstar_in : forall z, In z dxstar -> 0 <= z).
+  { intros z Hin. rewrite Forall_forall in Hdxstar. apply Hdxstar. exact Hin. }
+  destruct (exists_component_le dxs dxstar Hlen (Z.eq_le_incl _ _ Hsum) Hs_in Hstar_in Hnil)
+    as [n [Hn Hcmp]].
+  assert (Hlen_pool : (n < length pools)%nat) by lia.
+  set (p := nth n pools (mkPool 0 0 0 1)).
+  set (dx := nth n dxs 0).
+  set (dxS := nth n dxstar 0).
+  assert (Hp : 0 <= pool_x p /\ 0 <= pool_y p /\ 0 <= pool_k p /\ 0 < pool_r p).
+  { apply Forall_nth with (n := n) (d := mkPool 0 0 0 1). exact Hpools. exact Hlen_pool. }
+  assert (Hdx_nn : 0 <= dx).
+  { unfold dx. apply Forall_nth with (n := n) (d := 0). exact Hdxs. exact Hn. }
+  assert (Hsup_n :
+    0 < cp_den (pool_x p) (pool_k p) dx /\
+    Q' * pool_r p * cp_den (pool_x p) (pool_k p) dx
+      <= cp_num (pool_y p) (pool_k p) dx).
+  { apply Forall2_nth with (n := n) (da := mkPool 0 0 0 1) (db := 0).
+    exact Hsup. exact Hlen_pool. }
+  assert (Htight_n :
+    0 < cp_den (pool_x p) (pool_k p) dxS /\
+    Q * pool_r p * cp_den (pool_x p) (pool_k p) dxS
+      = cp_num (pool_y p) (pool_k p) dxS).
+  { apply Forall2_nth with (n := n) (da := mkPool 0 0 0 1) (db := 0).
+    exact Htight. exact Hlen_pool. }
+  exists p, dx, dxS. repeat split.
+  - exact (proj1 Hp).
+  - exact (proj1 (proj2 Hp)).
+  - exact (proj1 (proj2 (proj2 Hp))).
+  - exact (proj2 (proj2 (proj2 Hp))).
+  - exact Hdx_nn.
+  - exact Hcmp.
+  - exact (proj1 Hsup_n).
+  - exact (proj2 Hsup_n).
+  - exact (proj1 Htight_n).
+  - exact (proj2 Htight_n).
+Qed.
+
 (** Every leg tight at [dxstar] for the same [Q], and the two input
     vectors sum to the same budget. Then no larger cleared mint is
     supported at [dxs]: some leg received no more input than at the
@@ -283,35 +353,9 @@ Theorem nleg_balance_maximizes :
   Q' <= Q.
 Proof.
   intros pools dxs dxstar Q Q' HlenP Hlen Hsum Hnil Hdxs Hdxstar Hpools Htight Hsup.
-  assert (Hs_in : forall z, In z dxs -> 0 <= z).
-  { intros z Hin. rewrite Forall_forall in Hdxs. apply Hdxs. exact Hin. }
-  assert (Hstar_in : forall z, In z dxstar -> 0 <= z).
-  { intros z Hin. rewrite Forall_forall in Hdxstar. apply Hdxstar. exact Hin. }
-  destruct (exists_component_le dxs dxstar Hlen (Z.eq_le_incl _ _ Hsum) Hs_in Hstar_in Hnil)
-    as [n [Hn Hcmp]].
-  assert (Hlen_star : (n < length dxstar)%nat) by lia.
-  assert (Hlen_pool : (n < length pools)%nat) by lia.
-  set (p := nth n pools (mkPool 0 0 0 1)).
-  set (dx := nth n dxs 0).
-  set (dxS := nth n dxstar 0).
-  assert (Hp : 0 <= pool_x p /\ 0 <= pool_y p /\ 0 <= pool_k p /\ 0 < pool_r p).
-  { apply Forall_nth with (n := n) (d := mkPool 0 0 0 1). exact Hpools. exact Hlen_pool. }
-  assert (Hdx_nn : 0 <= dx).
-  { unfold dx. apply Forall_nth with (n := n) (d := 0). exact Hdxs. exact Hn. }
-  assert (HdxS_nn : 0 <= dxS).
-  { unfold dxS. apply Forall_nth with (n := n) (d := 0). exact Hdxstar. exact Hlen_star. }
-  assert (Hsup_n :
-    0 < cp_den (pool_x p) (pool_k p) dx /\
-    Q' * pool_r p * cp_den (pool_x p) (pool_k p) dx
-      <= cp_num (pool_y p) (pool_k p) dx).
-  { apply Forall2_nth with (n := n) (da := mkPool 0 0 0 1) (db := 0).
-    exact Hsup. exact Hlen_pool. }
-  assert (Htight_n :
-    0 < cp_den (pool_x p) (pool_k p) dxS /\
-    Q * pool_r p * cp_den (pool_x p) (pool_k p) dxS
-      = cp_num (pool_y p) (pool_k p) dxS).
-  { apply Forall2_nth with (n := n) (da := mkPool 0 0 0 1) (db := 0).
-    exact Htight. exact Hlen_pool. }
+  destruct (nleg_tight_leg pools dxs dxstar Q Q'
+              HlenP Hlen Hsum Hnil Hdxs Hdxstar Hpools Htight Hsup)
+    as [p [dx [dxS [Hp [Hdx_nn [Hcmp [Hsup_n Htight_n]]]]]]].
   assert (Hleg :
     Q' * pool_r p * cp_den (pool_x p) (pool_k p) dxS
       <= cp_num (pool_y p) (pool_k p) dxS).

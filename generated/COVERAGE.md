@@ -255,7 +255,8 @@ in the Rocq tree.  Do not edit by hand.
 | Theorem | `leontief_leg_monotone` | 168 |
 | Theorem | `leontief_below_balance` | 199 |
 | Theorem | `leontief_above_balance` | 211 |
-| Theorem | `nleg_balance_maximizes` | 266 |
+| Lemma | `nleg_tight_leg` | 265 |
+| Theorem | `nleg_balance_maximizes` | 336 |
 
 ## `route/MultiHop.v`
 
@@ -320,4 +321,4 @@ in the Rocq tree.  Do not edit by hand.
 | Theorem | `candidate_order_irrelevant` | 52 |
 | Theorem | `dropping_a_better_candidate_loses` | 58 |
 
-_154 theorems/lemmas/corollaries/examples across 18 files._
+_155 theorems/lemmas/corollaries/examples across 18 files._

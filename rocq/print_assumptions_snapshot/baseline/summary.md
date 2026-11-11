@@ -1,8 +1,8 @@
 # Print Assumptions snapshot — DeFiProofs
 
-**Headline:** all 154 named results are **Closed under the global context** — **0 load-bearing axioms** across the whole corpus.
+**Headline:** all 155 named results are **Closed under the global context** — **0 load-bearing axioms** across the whole corpus.
 
-Captured for 154 results across 18 files.
+Captured for 155 results across 18 files.
 
 Counts:
 
@@ -139,7 +139,8 @@ Counts:
 | `leontief_leg_monotone` | 168 | 0 | 0 | OK |
 | `leontief_below_balance` | 199 | 0 | 0 | OK |
 | `leontief_above_balance` | 211 | 0 | 0 | OK |
-| `nleg_balance_maximizes` | 266 | 0 | 0 | OK |
+| `nleg_tight_leg` | 265 | 0 | 0 | OK |
+| `nleg_balance_maximizes` | 336 | 0 | 0 | OK |
 
 ## Merge.v
 

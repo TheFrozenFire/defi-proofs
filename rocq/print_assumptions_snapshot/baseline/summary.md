@@ -1,13 +1,33 @@
 # Print Assumptions snapshot — DeFiProofs
 
-**Headline:** all 155 named results are **Closed under the global context** — **0 load-bearing axioms** across the whole corpus.
+**Headline:** all 208 named results are **Closed under the global context** — **0 load-bearing axioms** across the whole corpus.
 
-Captured for 155 results across 18 files.
+Captured for 208 results across 21 files.
 
 Counts:
 
 - **axioms_total** — every entry under `Axioms:` for the result.
 - **axioms_load_bearing** — total minus kernel primitives (KERNEL_AXIOM_PREFIXES). For a pure-stdlib tree the prefix set is empty and load-bearing == total.
+
+## Basket.v
+
+| Theorem | Line | total | load-bearing | status |
+|---|---:|---:|---:|---|
+| `support_monotone` | 30 | 0 | 0 | OK |
+| `zero_count_supported` | 35 | 0 | 0 | OK |
+| `negative_holding_supports_no_nonnegative` | 39 | 0 | 0 | OK |
+| `past_last_fails` | 51 | 0 | 0 | OK |
+| `nonnegative_count_needs_holding` | 64 | 0 | 0 | OK |
+| `negative_count_means_negative_holding` | 73 | 0 | 0 | OK |
+| `last_count_is_div` | 87 | 0 | 0 | OK |
+| `div_negative_iff_holding` | 102 | 0 | 0 | OK |
+| `last_count_monotone` | 122 | 0 | 0 | OK |
+| `count_is_min` | 143 | 0 | 0 | OK |
+| `slack_leg` | 175 | 0 | 0 | OK |
+| `binding_leg` | 188 | 0 | 0 | OK |
+| `basket_count_monotone` | 202 | 0 | 0 | OK |
+| `fixed_cost_comparison` | 224 | 0 | 0 | OK |
+| `uneven_split_lowers_the_count` | 231 | 0 | 0 | OK |
 
 ## Bisect.v
 
@@ -68,6 +88,16 @@ Counts:
 | `fee_round_trip_shortfall` | 339 | 0 | 0 | OK |
 | `fee_shortfall_factors` | 346 | 0 | 0 | OK |
 | `fee_round_trip_exact` | 353 | 0 | 0 | OK |
+| `fee_den_drops_input` | 369 | 0 | 0 | OK |
+| `fee_residual_output` | 374 | 0 | 0 | OK |
+| `fee_den_pos` | 379 | 0 | 0 | OK |
+| `retained_den2_pos` | 390 | 0 | 0 | OK |
+| `retained_split_gap` | 407 | 0 | 0 | OK |
+| `retained_split_gap_pos` | 418 | 0 | 0 | OK |
+| `retained_split_pays_less` | 429 | 0 | 0 | OK |
+| `retained_split_no_gap_without_fee` | 444 | 0 | 0 | OK |
+| `retained_split_no_gap_on_zero_piece` | 455 | 0 | 0 | OK |
+| `retained_order_denominators_differ` | 470 | 0 | 0 | OK |
 
 ## CubicStable.v
 
@@ -123,6 +153,24 @@ Counts:
 | `hyp_values_meet` | 131 | 0 | 0 | OK |
 | `hyp_join_slopes` | 156 | 0 | 0 | OK |
 | `hyp_join_concave` | 212 | 0 | 0 | OK |
+
+## Ledger.v
+
+| Theorem | Line | total | load-bearing | status |
+|---|---:|---:|---:|---|
+| `trading_input_step` | 28 | 0 | 0 | OK |
+| `trading_set_combines` | 36 | 0 | 0 | OK |
+| `trading_set_either_order` | 43 | 0 | 0 | OK |
+| `trading_set_sum_commutes` | 55 | 0 | 0 | OK |
+| `trading_set_on_level` | 64 | 0 | 0 | OK |
+| `trading_set_round_trip` | 85 | 0 | 0 | OK |
+| `trading_set_round_trip_exact` | 91 | 0 | 0 | OK |
+| `trading_set_round_trip_den_pos` | 99 | 0 | 0 | OK |
+| `trading_set_round_trip_pos` | 113 | 0 | 0 | OK |
+| `fee_num_as_cp` | 136 | 0 | 0 | OK |
+| `fee_den_as_cp` | 140 | 0 | 0 | OK |
+| `separate_quotes_exceed_net` | 145 | 0 | 0 | OK |
+| `three_coin_orders_differ` | 171 | 0 | 0 | OK |
 
 ## Leontief.v
 
@@ -227,6 +275,26 @@ Counts:
 | `multileg_beats_direct` | 38 | 0 | 0 | OK |
 | `candidate_order_irrelevant` | 52 | 0 | 0 | OK |
 | `dropping_a_better_candidate_loses` | 58 | 0 | 0 | OK |
+
+## Routing.v
+
+| Theorem | Line | total | load-bearing | status |
+|---|---:|---:|---:|---|
+| `linear_social_gap` | 37 | 0 | 0 | OK |
+| `pigou_cost_poly` | 43 | 0 | 0 | OK |
+| `pigou_cost_gap` | 47 | 0 | 0 | OK |
+| `pigou_cost_at_least_three` | 51 | 0 | 0 | OK |
+| `pigou_unique_minimum` | 60 | 0 | 0 | OK |
+| `pigou_costs` | 73 | 0 | 0 | OK |
+| `pigou_ratio` | 77 | 0 | 0 | OK |
+| `pigou_linear_corner_ties` | 81 | 0 | 0 | OK |
+| `pigou_constant_corner_loses` | 85 | 0 | 0 | OK |
+| `pigou_split_latencies_differ` | 89 | 0 | 0 | OK |
+| `pigou_optimum_equalizes_marginals` | 95 | 0 | 0 | OK |
+| `pigou_equilibrium_marginals_differ` | 99 | 0 | 0 | OK |
+| `braess_split` | 110 | 0 | 0 | OK |
+| `braess_cross` | 115 | 0 | 0 | OK |
+| `braess_cross_raises_the_latency` | 121 | 0 | 0 | OK |
 
 ## Split.v
 

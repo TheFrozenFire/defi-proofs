@@ -1,91 +1,41 @@
 # Routing
 
-A basket spends a holding of some tokens and asks for other tokens in a fixed ratio. Routing assigns that holding to pool trades so the number of baskets is maximized. One source token, one target token, and actions that do not share a pool are a pair conduit ([conduit.md](conduit.md)).
+A basket spends holdings and asks for other tokens in fixed weights. The count is the largest number of baskets every demanded output still supports. One source token, one target token, and actions that do not share a pool are a pair conduit ([conduit.md](conduit.md)). The reserve a quote is computed against is the ledger in [depletion.md](depletion.md).
 
-## Basket
+## Count
 
-Holdings `h` are nonnegative. The tokens the basket may spend and the tokens it demands are disjoint. Output `j` has weight `r_j > 0`. A network trade `Ψ` leaves holdings `h + Ψ`. A trade with `h + Ψ` below zero is refused. On every other trade the basket count is
+Holding `h` supports count `q` at weight `r` when `q * r <= h`. The last count is supported, and the next integer is not. For `r > 0` that count is the floor quotient `h / r` (`last_count_is_div` in `rocq/route/Basket.v`). The quotient is negative exactly when the holding is negative (`div_negative_iff_holding`). A negative holding supports no nonnegative count (`negative_holding_supports_no_nonnegative`), and a negative last count is a negative holding (`negative_count_means_negative_holding`).
 
-```
-Q(Ψ) = min over outputs j of (h_j + Ψ_j) / r_j
-```
+Two outputs support the minimum of their last counts, and the next count fails on at least one of them (`count_is_min`). The output that sets the minimum has no room for one more basket. The other, when its own last count is strictly larger, still has room (`binding_leg`, `slack_leg`). Once a count fails, every larger count fails (`past_last_fails`).
 
-which is concave in `Ψ`. Routing maximizes the count over trades the pools can settle together:
+Raising a holding keeps every count it already supported (`support_monotone`), cannot lower its last count (`last_count_monotone`), and cannot lower the minimum (`basket_count_monotone`). A holding of zero supports count zero (`zero_count_supported`).
 
-```
-maximize Q
-subject to h_j + Ψ_j >= Q * r_j    for every output j
-           h + Ψ >= 0
-           Ψ = sum over pools i of A_i (Λ_i − Δ_i)
-           (Δ_i, Λ_i) accepted by pool i
-```
+Pool-disjoint constant-product legs that share one budget attain the maximum at the split that makes every leg tight (`nleg_balance_maximizes` in `rocq/route/Leontief.v`). Two budgets that fund separate monotone costs bind at the smaller threshold (`joint_threshold_is_min` in `rocq/search/Bisect.v`). The counts a leg can support are downward closed (`need_downward_closed`). When the input a count requires is strictly increasing, the last feasible count is unique (`threshold_unique`).
 
-`A_i` places pool `i`'s tokens into the global token index. `(Δ_i, Λ_i)` is the tender and the receipt in the trading set of [depletion.md](depletion.md). Raising any coordinate of `Ψ` leaves the count at least as large.
+Opening a pool is worth the baskets it adds, minus its cost. The closed count wins when the open count, net of that cost, is still smaller (`fixed_cost_comparison`).
 
-Pool-disjoint constant-product legs that share one budget attain the maximum at the split that makes every leg tight for the same count (`nleg_balance_maximizes` in `rocq/route/Leontief.v`). Two budgets that fund separate monotone costs bind at the smaller of their two thresholds (`joint_threshold_is_min` in `rocq/search/Bisect.v`). When a budget can buy either output, the count is the value of the program above.
+Two identical constant-product legs, reserves 6 and 6, and one budget of 6: the even split supports count 2, and the split into 4 and 2 supports count 1 (`uneven_split_lowers_the_count`). On each leg the weight is the quote's denominator and the holding is its numerator.
 
-The feasible counts are downward closed (`need_downward_closed`). When the input a count requires is strictly increasing, the last feasible count is unique (`threshold_unique`).
+## Fill
 
-## Marginal fill
+On a pair, the next input goes to the steeper remaining piece. Moving input onto a steeper integer slope gains `exchange_gain` (`rocq/fit/Merge.v`). Every other split of two slopes pays at most the greedy fill (`greedy_dominates_split`). The best single quote is a lower bound on the merge (`best_quote_dominates` in `rocq/search/Conduit.v`). Two copies of one constant-product curve pay strictly more when the input is split than when either copy takes all of it (`parallel_split_beats_corner`).
 
-On a pair conduit the program is the conduit value. A used action's marginal output equals the common marginal, and an unused action's marginal is no higher. Filling the steepest remaining piece attains the maximum. For two integer slopes, the gain from moving input onto the steeper slope is `exchange_gain`, every other split pays at most the greedy fill (`greedy_dominates_split`), and a sorted list is that exchange at every inversion.
+The tangent of a constant-product quote at zero sits above the curve (`cp_spot_upper`), and the average output per unit input falls as the trade grows (`cp_average_rate_decreasing`). A flat tail quotes the same output at both ends (`flat_tail_constant_ends`).
 
-The backward cost `c`, the least input whose forward quote meets a target, is convex and increasing (`swap_slopes_rise`, `inverse_unique_on_piece`). Where the forward marginal `f'` is positive, the backward marginal is `c' = 1/f'`. Equating forward marginals equates backward marginals.
+The backward quote on one piece is the unique input that meets the target (`inverse_unique_on_piece`). Swapping the axes turns falling output slopes into rising input slopes (`swap_slopes_rise`).
 
-On parallel actions with a fixed input, this fill is the system optimum. One controller minimizes total cost, and the actions that carry flow have equal marginal cost. Wardrop's second principle is that minimum for a fixed travel demand, and the cost it minimizes is total latency. The basket program maximizes the count. What it shares with that principle is one controller and the marginal test.
+A two-hop path can pay more than the direct pool at the same input (`multileg_beats_direct` in `rocq/search/Ranking.v`).
 
-Across a basket the same condition is weighted by the marginal utilities `ν` of the tokens. A marginal utility of the count satisfies `sum over outputs j of ν_j r_j = 1`. Where the count is not differentiable, `ν` is a supergradient. An output already above its ratio has marginal utility zero. For each pool, an optimum satisfies
+Two tenders quoted separately from the original reserves of one constant-product pool pay at least the quote of their sum (`separate_quotes_exceed_net` in `rocq/route/Ledger.v`). The pool's trade is that sum.
 
-```
-γ λ ∇φ(R + γΔ − Λ) <= A^T ν <= λ ∇φ(R + γΔ − Λ)
-```
+## Two roads
 
-for some `λ >= 0`, where `φ` is the pool's trading function and `γ` is its fee factor (Angeris, Chitra, Evans, and Boyd, 2022). On a two-token quote this says the basket-valued marginal output and the basket value of the input match, up to the fee factor. The slope a shared pool compares is `ν` at the target times the marginal output. The price offered to a pool is the vector of marginal utilities of the tokens it trades.
+Demand is 2. One road's latency equals its flow. The other road's latency is the constant 2. Flow `f` on the linear road, and the rest on the constant road, costs `(2 - f) * 2 + f * f` (`pigou_cost` in `rocq/route/Routing.v`). The polynomial is `4 - 2f + f * f` (`pigou_cost_poly`). The cost exceeds 3 by the square `(f - 1) * (f - 1)` (`pigou_cost_gap`), so it is at least 3 (`pigou_cost_at_least_three`) and equals 3 only at `f = 1` (`pigou_unique_minimum`). Both corners cost 4 (`pigou_costs`). That corner and the minimum are in the ratio 4/3 (`pigou_ratio`).
 
-## Path price
+Sending the whole demand down the linear road leaves both roads at latency 2 (`pigou_linear_corner_ties`). Sending it down the constant road leaves the linear road at latency 0 (`pigou_constant_corner_loses`). No split that uses both roads equalizes the two latencies (`pigou_split_latencies_differ`).
 
-The derivative of a composition of quotes is the product of the derivatives. The successive-shortest-paths step gives the next input to a path whose product of marginals, weighted by the terminal token's marginal utility, is the greatest. While a piece's slope is constant, that path keeps the next input, up to the width of its shallowest active piece. A dearer piece of an action carries flow only when every cheaper piece of that action is already full. Built from zero, each augmentation stays on forward pieces. At the next kink the marginals are computed again.
+The social cost of the linear road is the square of its flow. Across a step `df` the square grows by `2 * f * df + df * df` (`linear_social_gap`). At flow 1 that linear marginal equals the constant latency (`pigou_optimum_equalizes_marginals`). At flow 2 the latencies match and those marginals do not (`pigou_equilibrium_marginals_differ`).
 
-On a two-node graph the paths are the conduit's segments, and this order is the slope sort.
+## A cross link
 
-A pool that lies on several paths has one flow, the sum of those paths, and its marginal is the marginal at that sum. Quoting each path against the original reserves draws the full reserves for every path. A set of pool-disjoint paths has an exact slope merge, because each pool's flow is the flow of one path.
-
-Frank–Wolfe freezes those marginal costs, loads the whole basket onto one steepest path, and line-searches the step from the current flow toward that path. The line search maximizes a concave function of one variable. Freezing experienced latency instead, and line-searching the Beckmann integral, is the user-equilibrium form of the same iteration. On one pair the segment sort already takes the exact step.
-
-## Three assignments
-
-The social product of an action is its quote `f`. The marginal social product is `f'`. The trader who receives the next unit of a quote receives `f'`, the same derivative.
-
-The average rate `f(x)/x` of a quote through the origin sits at or above that marginal. For constant product the tangent at zero sits above the curve (`cp_spot_upper`) and the average rate falls as the trade grows (`cp_average_rate_decreasing`).
-
-Marginal fill gives the next unit to the highest basket-valued marginal. It attains the basket program on pool-disjoint actions, and it attains the conduit value on a pair.
-
-Posted spot gives the whole input to the action whose average rate is greatest. The result is the best single quote, a lower bound on the merge (`best_quote_dominates`). Two copies of one constant-product curve pay strictly more under an even split than under either corner (`parallel_split_beats_corner`).
-
-Latency equilibrium puts flow on routes whose experienced latency `t` is equal and minimal. It minimizes the Beckmann integral
-
-```
-sum over links e of ∫ from 0 to x_e of t_e(s) ds
-```
-
-(Beckmann, McGuire, and Winsten, 1956). The integral is the potential of that assignment. The total latency is `sum_e x_e t_e(x_e)`. Where the social cost of a link is `x t(x)`, the marginal of that cost is `t(x) + x t'(x)`.
-
-Pigou's two links are a two-action conduit with total flow one. One link has latency `1`. The other has latency `x`. Latency equilibrium sends the whole flow down the second link, and the total latency is `1`. Marginal cost on that link is `2x`, so the system optimum splits the flow in half and the total latency is `3/4`.
-
-The price of anarchy of a latency class is the worst ratio of latency-equilibrium cost to system-optimum cost, for nonnegative latencies that depend on an edge's own flow and have no hard capacity. For linear latencies the worst network is Pigou's two links and the ratio is `4/3` (Roughgarden). For latency `x^p` the ratio grows without a bound as `p` grows. The average input per unit of constant-product output is proportional to `1/(y − output)`, and a latency of the shape `(u − x)^{-1}` has an unbounded ratio. A quote that is flat past a finite capacity lies outside that hypothesis. The basket program prices at the marginal social product. The ratio is the distance of a latency equilibrium from that program, on latencies the hypothesis covers.
-
-## Link flow
-
-When each action's marginal cost is a strictly increasing function of its own flow, the optimal flow on each action is unique. Several path flows can add up to the same action flows. Equal slopes are that fact inside a conduit: the merged quote is fixed, and the action identity chooses which action is paid a tied segment. The quote is the same in either order.
-
-A flat piece quotes the same output at both ends (`flat_tail_constant_ends`). The count is unique. Any placement of the residual input along that piece is an optimal flow.
-
-## A shared pool
-
-An action quote that depends only on its own flow is a separable cost. A pair conduit is built under that hypothesis. Each member is quoted as if it had the pool alone, and the action name keeps the pool to one use.
-
-A pool used by two paths is one flow variable, and its cost is the convex cost of the summed flow. A multi-coin pool has one trading function of the whole reserve vector. The ordered pairs drawn from it are one trade vector in the depletion ledger.
-
-## A new action
-
-An added action leaves the previous flow feasible, so the optimal count stays at least as large. A two-hop path can raise it (`multileg_beats_direct`). Under latency equilibrium a new edge can raise the cost. In the four-node network with a zero-latency bridge, equilibrium latency moves from `3/2` to `2` and the minimum stays `3/2`.
+The same two latencies, and a third link of latency 0. An even split costs 3 on each path (`braess_split`). Sending both units across the cross link costs 4, and each path that avoids the link also costs 4 (`braess_cross`). The cross assignment costs more than the split (`braess_cross_raises_the_latency`).

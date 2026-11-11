@@ -25,6 +25,7 @@ in the Rocq tree.  Do not edit by hand.
   - L183: Concavity
   - L233: Marginal price
   - L316: Accrued fee
+  - L359: Second submission
 
 | Kind | Name | Line |
 |---|---|---:|
@@ -51,6 +52,16 @@ in the Rocq tree.  Do not edit by hand.
 | Theorem | `fee_round_trip_shortfall` | 339 |
 | Theorem | `fee_shortfall_factors` | 346 |
 | Theorem | `fee_round_trip_exact` | 353 |
+| Theorem | `fee_den_drops_input` | 369 |
+| Theorem | `fee_residual_output` | 374 |
+| Theorem | `fee_den_pos` | 379 |
+| Theorem | `retained_den2_pos` | 390 |
+| Theorem | `retained_split_gap` | 407 |
+| Theorem | `retained_split_gap_pos` | 418 |
+| Theorem | `retained_split_pays_less` | 429 |
+| Theorem | `retained_split_no_gap_without_fee` | 444 |
+| Theorem | `retained_split_no_gap_on_zero_piece` | 455 |
+| Theorem | `retained_order_denominators_differ` | 470 |
 
 ## `curve/CubicStable.v`
 
@@ -224,6 +235,28 @@ in the Rocq tree.  Do not edit by hand.
 | Theorem | `flat_above_capacity` | 356 |
 | Theorem | `origin_extension` | 371 |
 
+## `route/Basket.v`
+
+- L9: Basket Count
+
+| Kind | Name | Line |
+|---|---|---:|
+| Theorem | `support_monotone` | 30 |
+| Theorem | `zero_count_supported` | 35 |
+| Theorem | `negative_holding_supports_no_nonnegative` | 39 |
+| Theorem | `past_last_fails` | 51 |
+| Theorem | `nonnegative_count_needs_holding` | 64 |
+| Theorem | `negative_count_means_negative_holding` | 73 |
+| Theorem | `last_count_is_div` | 87 |
+| Theorem | `div_negative_iff_holding` | 102 |
+| Theorem | `last_count_monotone` | 122 |
+| Theorem | `count_is_min` | 143 |
+| Theorem | `slack_leg` | 175 |
+| Theorem | `binding_leg` | 188 |
+| Theorem | `basket_count_monotone` | 202 |
+| Theorem | `fixed_cost_comparison` | 224 |
+| Theorem | `uneven_split_lowers_the_count` | 231 |
+
 ## `route/Impact.v`
 
 - L9: Impact Ceiling
@@ -234,6 +267,29 @@ in the Rocq tree.  Do not edit by hand.
 | Theorem | `impact_ceiling_input` | 32 |
 | Theorem | `impact_ceiling_output` | 45 |
 | Theorem | `impact_output_under_ceiling` | 60 |
+
+## `route/Ledger.v`
+
+- L9: Trading-Set Ledger
+  - L73: Round trip
+  - L130: Separate quotes
+  - L163: Three coins
+
+| Kind | Name | Line |
+|---|---|---:|
+| Theorem | `trading_input_step` | 28 |
+| Theorem | `trading_set_combines` | 36 |
+| Theorem | `trading_set_either_order` | 43 |
+| Theorem | `trading_set_sum_commutes` | 55 |
+| Theorem | `trading_set_on_level` | 64 |
+| Theorem | `trading_set_round_trip` | 85 |
+| Theorem | `trading_set_round_trip_exact` | 91 |
+| Theorem | `trading_set_round_trip_den_pos` | 99 |
+| Theorem | `trading_set_round_trip_pos` | 113 |
+| Lemma | `fee_num_as_cp` | 136 |
+| Lemma | `fee_den_as_cp` | 140 |
+| Theorem | `separate_quotes_exceed_net` | 145 |
+| Theorem | `three_coin_orders_differ` | 171 |
 
 ## `route/Leontief.v`
 
@@ -266,6 +322,29 @@ in the Rocq tree.  Do not edit by hand.
 |---|---|---:|
 | Theorem | `compose_subadditive` | 15 |
 | Theorem | `two_hop_subadditive` | 41 |
+
+## `route/Routing.v`
+
+- L8: Latency On Two Roads
+  - L104: A cross link
+
+| Kind | Name | Line |
+|---|---|---:|
+| Theorem | `linear_social_gap` | 37 |
+| Theorem | `pigou_cost_poly` | 43 |
+| Theorem | `pigou_cost_gap` | 47 |
+| Theorem | `pigou_cost_at_least_three` | 51 |
+| Theorem | `pigou_unique_minimum` | 60 |
+| Theorem | `pigou_costs` | 73 |
+| Theorem | `pigou_ratio` | 77 |
+| Theorem | `pigou_linear_corner_ties` | 81 |
+| Theorem | `pigou_constant_corner_loses` | 85 |
+| Theorem | `pigou_split_latencies_differ` | 89 |
+| Theorem | `pigou_optimum_equalizes_marginals` | 95 |
+| Theorem | `pigou_equilibrium_marginals_differ` | 99 |
+| Theorem | `braess_split` | 110 |
+| Theorem | `braess_cross` | 115 |
+| Theorem | `braess_cross_raises_the_latency` | 121 |
 
 ## `route/Split.v`
 
@@ -321,4 +400,4 @@ in the Rocq tree.  Do not edit by hand.
 | Theorem | `candidate_order_irrelevant` | 52 |
 | Theorem | `dropping_a_better_candidate_loses` | 58 |
 
-_155 theorems/lemmas/corollaries/examples across 18 files._
+_208 theorems/lemmas/corollaries/examples across 21 files._

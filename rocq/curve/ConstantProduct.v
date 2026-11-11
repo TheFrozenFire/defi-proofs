@@ -355,3 +355,119 @@ Theorem fee_round_trip_exact :
   dx * (y * x * den * den + y * dx * den * den)
   - (x + dx) * y * dx * den * den = 0.
 Proof. intros. ring. Qed.
+
+(** ** Second submission
+
+    The fee stays in the pool, so a second submission sees input
+    reserve [x + dx1]. Its denominator is [retained_den2], not
+    [fee_den] of the original reserve. The output reserve left by
+    the first submission is the level-set numerator [y * x * den]. *)
+
+Definition retained_den2 (x dx1 dx2 den kept : Z) : Z :=
+  (x + dx1) * den + dx2 * kept.
+
+Theorem fee_den_drops_input :
+  forall x dx den kept,
+  fee_den x dx den kept - kept * dx = x * den.
+Proof. intros. unfold fee_den. ring. Qed.
+
+Theorem fee_residual_output :
+  forall x y dx den kept,
+  y * fee_den x dx den kept - fee_num y dx kept = y * x * den.
+Proof. intros. unfold fee_num, fee_den. ring. Qed.
+
+Theorem fee_den_pos :
+  forall x dx den kept,
+  0 < x -> 0 <= dx -> 0 < den -> 0 <= kept ->
+  0 < fee_den x dx den kept.
+Proof.
+  intros x dx den kept Hx Hdx Hden Hkept. unfold fee_den.
+  assert (Hscale : 0 < x * den) by (apply Z.mul_pos_pos; lia).
+  assert (Hrest : 0 <= dx * kept) by (apply Z.mul_nonneg_nonneg; lia).
+  lia.
+Qed.
+
+Theorem retained_den2_pos :
+  forall x dx1 dx2 den kept,
+  0 < x -> 0 <= dx1 -> 0 <= dx2 -> 0 < den -> 0 <= kept ->
+  0 < retained_den2 x dx1 dx2 den kept.
+Proof.
+  intros x dx1 dx2 den kept Hx Hdx1 Hdx2 Hden Hkept.
+  unfold retained_den2.
+  assert (Hscale : 0 < (x + dx1) * den) by (apply Z.mul_pos_pos; lia).
+  assert (Hrest : 0 <= dx2 * kept) by (apply Z.mul_nonneg_nonneg; lia).
+  lia.
+Qed.
+
+(** One submission of [dx1 + dx2] against the original reserves, cleared
+    by the one-shot denominator and by both sequential denominators,
+    exceeds [dx1] followed by [dx2] by [y * kept * x * dx1 * dx2 * den * (den - kept)].
+    The third term is the second receipt: the residual output
+    [y * x * den], cleared by [fee_den] of the first submission. *)
+Theorem retained_split_gap :
+  forall x y dx1 dx2 den kept,
+  y * kept * (dx1 + dx2) * fee_den x dx1 den kept * retained_den2 x dx1 dx2 den kept
+  - y * kept * dx1 * fee_den x (dx1 + dx2) den kept * retained_den2 x dx1 dx2 den kept
+  - y * x * den * kept * dx2 * fee_den x (dx1 + dx2) den kept
+  = y * kept * x * dx1 * dx2 * den * (den - kept).
+Proof.
+  intros x y dx1 dx2 den kept.
+  unfold fee_den, retained_den2. ring.
+Qed.
+
+Theorem retained_split_gap_pos :
+  forall x y dx1 dx2 den kept,
+  0 < x -> 0 < y -> 0 < dx1 -> 0 < dx2 ->
+  0 < den -> 0 < kept -> kept < den ->
+  0 < y * kept * x * dx1 * dx2 * den * (den - kept).
+Proof.
+  intros x y dx1 dx2 den kept Hx Hy Hdx1 Hdx2 Hden Hkept Hfee.
+  assert (Hspan : 0 < den - kept) by lia.
+  repeat apply Z.mul_pos_pos; lia.
+Qed.
+
+Theorem retained_split_pays_less :
+  forall x y dx1 dx2 den kept,
+  0 < x -> 0 < y -> 0 < dx1 -> 0 < dx2 ->
+  0 < den -> 0 < kept -> kept < den ->
+  y * kept * dx1 * fee_den x (dx1 + dx2) den kept * retained_den2 x dx1 dx2 den kept
+  + y * x * den * kept * dx2 * fee_den x (dx1 + dx2) den kept
+  < y * kept * (dx1 + dx2) * fee_den x dx1 den kept * retained_den2 x dx1 dx2 den kept.
+Proof.
+  intros x y dx1 dx2 den kept Hx Hy Hdx1 Hdx2 Hden Hkept Hfee.
+  assert (E := retained_split_gap x y dx1 dx2 den kept).
+  assert (Hpos := retained_split_gap_pos x y dx1 dx2 den kept
+                    Hx Hy Hdx1 Hdx2 Hden Hkept Hfee).
+  lia.
+Qed.
+
+Theorem retained_split_no_gap_without_fee :
+  forall x y dx1 dx2 den,
+  y * den * (dx1 + dx2) * fee_den x dx1 den den * retained_den2 x dx1 dx2 den den
+  - y * den * dx1 * fee_den x (dx1 + dx2) den den * retained_den2 x dx1 dx2 den den
+  - y * x * den * den * dx2 * fee_den x (dx1 + dx2) den den
+  = 0.
+Proof.
+  intros x y dx1 dx2 den.
+  rewrite (retained_split_gap x y dx1 dx2 den den). ring.
+Qed.
+
+Theorem retained_split_no_gap_on_zero_piece :
+  forall x y dx den kept,
+  y * kept * (dx + 0) * fee_den x dx den kept * retained_den2 x dx 0 den kept
+  - y * kept * dx * fee_den x (dx + 0) den kept * retained_den2 x dx 0 den kept
+  - y * x * den * kept * 0 * fee_den x (dx + 0) den kept
+  = 0.
+Proof.
+  intros x y dx den kept.
+  rewrite (retained_split_gap x y dx 0 den kept). ring.
+Qed.
+
+(** The cleared numerator treats the two pieces alike. The sequential
+    denominators do not: submitting 100 then 50 is not the same
+    denominator product as submitting 50 then 100, at reserves 1000,
+    denominator 1000, and kept 997. *)
+Theorem retained_order_denominators_differ :
+  fee_den 1000 100 1000 997 * retained_den2 1000 100 50 1000 997
+  <> fee_den 1000 50 1000 997 * retained_den2 1000 50 100 1000 997.
+Proof. unfold fee_den, retained_den2. lia. Qed.

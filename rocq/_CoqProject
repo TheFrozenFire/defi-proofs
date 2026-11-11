@@ -12,6 +12,9 @@ route/Impact.v
 route/MultiHop.v
 route/Split.v
 route/Leontief.v
+route/Ledger.v
+route/Basket.v
+route/Routing.v
 search/Bisect.v
 search/Conduit.v
 search/Ranking.v

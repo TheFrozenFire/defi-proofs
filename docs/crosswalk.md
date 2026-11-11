@@ -12,7 +12,7 @@ Theorem names and line numbers are [`../generated/COVERAGE.md`](../generated/COV
 
 | Claim | Rocq | CAS |
 |---|---|---|
-| Constant-product shape, monotonicity, concavity, bound, spot gap, accrued fee | `curve/ConstantProduct.v` | `cas/01_constant_product.gp` |
+| Constant-product shape, monotonicity, concavity, bound, spot gap, accrued fee, and the gap between one accrued-fee submission and two | `curve/ConstantProduct.v` | `cas/01_constant_product.gp` |
 | Weighted monomial, equal-exponent collapse, preserving trades shrink the output reserve, marginal price falls as the input reserve grows | `curve/WeightedPool.v` | `cas/02_weighted_pool.gp` |
 | Stable peg, zero-amplification collapse to a product, product-preserving trade | `curve/StableSwap.v` | `cas/03_stableswap.gp` |
 | Positive amplification beats constant product on a balanced pool | `stable_dominates_cp_open_named` (unproved) | `cas/03_stableswap.gp` samples the quadratic root |
@@ -24,6 +24,9 @@ Theorem names and line numbers are [`../generated/COVERAGE.md`](../generated/COV
 | A monotone subadditive outer quote preserves subadditivity; two constant-product hops do | `route/MultiHop.v` | `cas/09_multihop.gp` |
 | Split ratio is monotone, so a ratio match is unique | `route/Split.v` | `cas/05_split.gp` |
 | The ratio-matching split caps the two-leg mint; with any number of legs the tight split maximizes the mint; with several input caps the mint is their minimum | `route/Leontief.v` | `cas/05_split.gp`, `cas/10_leontief.gp` |
+| Trading-set tenders in one direction add to one submission; selling the receipt back loses input when `kept < den`; two quotes from the original reserves sum to at least the net; swapping two legs of a three-coin pool swaps the ending reserves | `route/Ledger.v` | `cas/20_ledger.gp` |
+| The basket count of two holdings is the minimum of their last counts, a larger holding cannot lower it, and an even split of two identical legs supports a higher count than an uneven split | `route/Basket.v` | `cas/21_basket.gp` |
+| On two roads with demand 2, the latency corner costs 4 and the marginal split costs 3; a zero-latency cross link raises the equal-latency paths from 3 to 4 | `route/Routing.v` | `cas/22_routing.gp` |
 | Backward required input rises with the basket count; bisection keeps the feasible bracket and two budgets bind at the smaller threshold | `search/Bisect.v` | `cas/12_bisect.gp` |
 | A pair conduit's best quote dominates every candidate, and splitting across two copies of one curve beats either copy alone | `search/Conduit.v` | `cas/13_conduit.gp` |
 | Capacity and efficiency rank pools differently; a two-hop path can beat the direct market; the best candidate depends on the set, not the order | `search/Ranking.v` | `cas/14_ranking.gp` |

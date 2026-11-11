@@ -7,7 +7,11 @@
 \\ cp_spot_upper, cp_gap_exact, cp_gap_quadratic,
 \\ cp_average_rate_decreasing, cp_marginal_decreasing,
 \\ fee_product_growth, fee_round_trip_shortfall, fee_shortfall_factors,
-\\ fee_round_trip_exact.
+\\ fee_round_trip_exact, fee_den_drops_input, fee_residual_output,
+\\ fee_den_pos, retained_den2_pos, retained_split_gap,
+\\ retained_split_gap_pos, retained_split_pays_less,
+\\ retained_split_no_gap_without_fee, retained_split_no_gap_on_zero_piece,
+\\ retained_order_denominators_differ.
 
 ok = 0; fail = 0;
 check(cond, name) = if(cond, ok++; printf("  ok  %s\n", name), fail++; printf(" FAIL %s\n", name));
@@ -130,6 +134,64 @@ for(x=-2, 3, for(y=-2, 3, for(dx=-2, 3, for(den=-2, 3, \
   if(dx*(y*x*den*den + y*dx*den*den) - (x+dx)*y*dx*den*den != 0, bad++) \
 ))));
 check(bad == 0, "fee_round_trip_exact");
+
+retained_den2(x,dx1,dx2,den,kept) = (x+dx1)*den + dx2*kept;
+
+bad = 0;
+for(x=-3, 3, for(y=-3, 3, for(dx1=-3, 3, for(dx2=-3, 3, for(den=-3, 3, for(kept=-3, 3, \
+  my(D1 = fee_den(x,dx1,den,kept), \
+     Dsum = fee_den(x,dx1+dx2,den,kept), \
+     D2 = retained_den2(x,dx1,dx2,den,kept), \
+     gap = y*kept*(dx1+dx2)*D1*D2 - y*kept*dx1*Dsum*D2 - y*x*den*kept*dx2*Dsum); \
+  if(gap != y*kept*x*dx1*dx2*den*(den-kept), bad++); \
+  if(y*fee_den(x,dx1,den,kept) - fee_num(y,dx1,kept) != y*x*den, bad++); \
+  if(fee_den(x,dx1,den,kept) - kept*dx1 != x*den, bad++) \
+))))));
+check(bad == 0, "retained_split_gap, fee_residual_output, fee_den_drops_input");
+
+bad = 0;
+for(x=1, 4, for(dx=0, 4, for(den=1, 4, for(kept=0, 4, \
+  if(fee_den(x,dx,den,kept) <= 0, bad++); \
+  if(retained_den2(x,dx,dx,den,kept) <= 0, bad++) \
+))));
+check(bad == 0, "fee_den_pos and retained_den2_pos");
+
+bad = 0; n = 0;
+for(x=1, 3, for(y=1, 3, for(dx1=1, 3, for(dx2=1, 3, for(den=1, 4, for(kept=1, den-1, \
+  n++; \
+  my(D1 = fee_den(x,dx1,den,kept), \
+     Dsum = fee_den(x,dx1+dx2,den,kept), \
+     D2 = retained_den2(x,dx1,dx2,den,kept), \
+     seq = y*kept*dx1*Dsum*D2 + y*x*den*kept*dx2*Dsum, \
+     one = y*kept*(dx1+dx2)*D1*D2); \
+  if(seq >= one, bad++) \
+))))));
+check(bad == 0 && n > 0, "retained_split_pays_less");
+printf("     [sample] positive-fee splits = %d\n", n);
+
+{
+  my(x=1000, y=1000, den=1000, kept=997, dx1=100, dx2=100);
+  my(D1 = fee_den(x,dx1,den,kept));
+  my(Dsum = fee_den(x,dx1+dx2,den,kept));
+  my(D2 = retained_den2(x,dx1,dx2,den,kept));
+  my(one = y*(dx1+dx2)*kept / Dsum);
+  my(first = y*dx1*kept / D1);
+  my(second = (y*x*den / D1)*dx2*kept / D2);
+  my(gap = one - (first + second));
+  check(gap == 4985000000/263730086991, "retained split of 100 then 100 against 200");
+  printf("     [boundary] one-shot = %s, sequential = %s, gap = %s\n", \
+         one, first+second, gap);
+  check(y*den*(dx1+dx2)*fee_den(x,dx1,den,den)*retained_den2(x,dx1,dx2,den,den) \
+        - y*den*dx1*fee_den(x,dx1+dx2,den,den)*retained_den2(x,dx1,dx2,den,den) \
+        - y*x*den*den*dx2*fee_den(x,dx1+dx2,den,den) == 0, \
+        "retained_split_no_gap_without_fee");
+  check(y*kept*(dx1+0)*fee_den(x,dx1,den,kept)*retained_den2(x,dx1,0,den,kept) \
+        - y*kept*dx1*fee_den(x,dx1+0,den,kept)*retained_den2(x,dx1,0,den,kept) == 0, \
+        "retained_split_no_gap_on_zero_piece");
+  check(fee_den(x,100,den,kept)*retained_den2(x,100,50,den,kept) \
+        != fee_den(x,50,den,kept)*retained_den2(x,50,100,den,kept), \
+        "retained_order_denominators_differ");
+}
 
 printf("%d ok, %d fail\n", ok, fail);
 if(fail, print("01_constant_product: FAILURES present"), print("01_constant_product: all probes OK"));

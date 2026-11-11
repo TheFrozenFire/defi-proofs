@@ -55,7 +55,10 @@ invariant. Gamma stays at its stored value. Fractions 0.25 and 0.8
 are scored only after that choice. A stable pool with a fourth coin
 keeps a separate decimal alignment for each coin. That alignment
 minimizes the training error, and a tie keeps the tighter reserves.
-Fractions 0.25 and 0.8 are scored only after that choice.
+Fractions 0.25 and 0.8 are scored only after that choice. When the
+logistic wave still misses, a cubic through its leftover has its
+tangent scale chosen by leave-one-out on the training knots, with
+the same holdout.
 """
 
 from __future__ import annotations
@@ -2034,14 +2037,8 @@ def _wave_quote(base, cap: int, x_last: int, a_ppm: int, b_ppm: int):
     return predict
 
 
-def logistic_wave_candidate(direction: dict, rows: list[tuple[int, int]]):
-    """Logistic cap plus a wave, both chosen on the training rows.
-
-    The sharpness stays on the fixed grid. Slope, knee, scale, and the
-    wave minimize the training error. Fractions 0.25 and 0.8 are scored
-    only after that choice. The plain logistic quotes other series; this
-    one is kept beside it.
-    """
+def _logistic_wave_predict(direction: dict, rows: list[tuple[int, int]]):
+    """Training minimum of the logistic wave, before the holdout gate."""
     train, hold = _split_holdout(direction)
     target = train if len(train) >= 2 else rows
     if not _softens(target):
@@ -2109,7 +2106,45 @@ def logistic_wave_candidate(direction: dict, rows: list[tuple[int, int]]):
                 best = got
     if best is None:
         return None
-    return _accept_cap(best[1], hold, rows)
+    return best[1]
+
+
+def logistic_wave_candidate(direction: dict, rows: list[tuple[int, int]]):
+    """Logistic cap plus a wave, both chosen on the training rows.
+
+    The sharpness stays on the fixed grid. Slope, knee, scale, and the
+    wave minimize the training error. Fractions 0.25 and 0.8 are scored
+    only after that choice. The plain logistic quotes other series; this
+    one is kept beside it.
+    """
+    predict = _logistic_wave_predict(direction, rows)
+    if predict is None:
+        return None
+    _train, hold = _split_holdout(direction)
+    return _accept_cap(predict, hold, rows)
+
+
+def wave_loo_candidate(direction: dict, rows: list[tuple[int, int]]):
+    """Leave-one-out tangent scale on the logistic wave's leftover.
+
+    The wave is the training minimum. The tangent scale is chosen on the
+    training knots, and a tie keeps the clamped tangent. Fractions 0.25
+    and 0.8 are scored only after that scale is chosen.
+    """
+    base = _logistic_wave_predict(direction, rows)
+    if base is None:
+        return None
+    got = loo_alpha_candidate(base, direction, rows)
+    if got is None:
+        return None
+    score, predict = got
+    previous = -1
+    for amount, _label in sorted(rows):
+        value = predict(amount)
+        if value is None or value < previous:
+            return None
+        previous = value
+    return score, predict
 
 
 def logistic_wide_candidate(direction: dict, rows: list[tuple[int, int]]):
@@ -2533,6 +2568,7 @@ def choose(state: dict, direction: dict, rows: list[tuple[int, int]]) -> tuple[i
         consider(found, "cap", logistic_cap_candidate(direction, rows))
         consider(found, "cap", logistic_refine_candidate(direction, rows))
         consider(found, "cap", logistic_wave_candidate(direction, rows))
+        consider(found, "cap", wave_loo_candidate(direction, rows))
         consider(found, "cap", logistic_wide_candidate(direction, rows))
     if not found:
         return None
@@ -3587,6 +3623,46 @@ def selector_self_check() -> None:
             is not None
         ):
             raise AssertionError("mixed precision holdout spike survived")
+
+    # The wave's training minimum misses this series. The leave-one-out
+    # tangent on its leftover quotes it. Doubling the held-out sizes
+    # must be rejected.
+    wave_loo_samples = [
+        (1255412165039985654, 434150601494383576, "0.0001"),
+        (12554121650399856548, 4341393668540135027, "0.001"),
+        (125541216503998565482, 43402511033146923132, "0.01"),
+        (627706082519992827411, 216735387493943511373, "0.05"),
+        (1255412165039985654822, 432645993685433256752, "0.1"),
+        (3138530412599964137055, 1071407515238329484054, "0.25"),
+        (6277060825199928274110, 1969321888656347844695, "0.5"),
+        (10043297320319885238576, 2183065786340123384542, "0.8"),
+        (11926415567879863720809, 2198779625485002206952, "0.95"),
+        (12554121650399856548221, 2201970551579885219215, "1"),
+    ]
+    wave_loo_rows = [(x, y) for x, y, _fraction in wave_loo_samples]
+    wave_loo_dir = _direction(wave_loo_samples, "a", "b")
+    wave_loo_got = wave_loo_candidate(wave_loo_dir, wave_loo_rows)
+    if wave_loo_got is None or wave_loo_got[0] > 4:
+        raise AssertionError(wave_loo_got)
+    wave_loo_choice = choose({"shape": "curve", "coins": []}, wave_loo_dir, wave_loo_rows)
+    if (
+        wave_loo_choice is None
+        or wave_loo_choice[1] != "cap"
+        or wave_loo_choice[0] > wave_loo_got[0]
+    ):
+        raise AssertionError(wave_loo_choice)
+    spiked_wave_loo = [
+        (x, y * 2 if fraction in HOLD_FRACTIONS else y, fraction)
+        for x, y, fraction in wave_loo_samples
+    ]
+    if (
+        wave_loo_candidate(
+            _direction(spiked_wave_loo, "a", "b"),
+            [(x, y) for x, y, _fraction in spiked_wave_loo],
+        )
+        is not None
+    ):
+        raise AssertionError("wave leftover holdout spike survived")
 
 
 def main(argv: list[str]) -> int:

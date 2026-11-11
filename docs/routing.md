@@ -32,7 +32,7 @@ On a pair conduit the program is the conduit value. A used action's marginal out
 
 The backward cost `c`, the least input whose forward quote meets a target, is convex and increasing (`swap_slopes_rise`, `inverse_unique_on_piece`). Where the forward marginal `f'` is positive, the backward marginal is `c' = 1/f'`. Equating forward marginals equates backward marginals.
 
-This is the system optimum on parallel actions. One controller minimizes total cost, and the actions that carry flow have equal marginal cost. Wardrop's second principle is that minimum.
+On parallel actions with a fixed input, this fill is the system optimum. One controller minimizes total cost, and the actions that carry flow have equal marginal cost. Wardrop's second principle is that minimum for a fixed travel demand, and the cost it minimizes is total latency. The basket program maximizes the count. What it shares with that principle is one controller and the marginal test.
 
 Across a basket the same condition is weighted by the marginal utilities `ν` of the tokens. A marginal utility of the count satisfies `sum over outputs j of ν_j r_j = 1`. Where the count is not differentiable, `ν` is a supergradient. An output already above its ratio has marginal utility zero. For each pool, an optimum satisfies
 
@@ -44,13 +44,13 @@ for some `λ >= 0`, where `φ` is the pool's trading function and `γ` is its fe
 
 ## Path price
 
-The derivative of a composition of quotes is the product of the derivatives. The successive-shortest-paths step gives the next input to a path whose product of marginals, weighted by the terminal token's marginal utility, is the greatest. While a piece's slope is constant, that path keeps the next input, up to the width of its shallowest active piece. At the next kink the marginals are computed again.
+The derivative of a composition of quotes is the product of the derivatives. The successive-shortest-paths step gives the next input to a path whose product of marginals, weighted by the terminal token's marginal utility, is the greatest. While a piece's slope is constant, that path keeps the next input, up to the width of its shallowest active piece. A dearer piece of an action carries flow only when every cheaper piece of that action is already full. Built from zero, each augmentation stays on forward pieces. At the next kink the marginals are computed again.
 
 On a two-node graph the paths are the conduit's segments, and this order is the slope sort.
 
 A pool that lies on several paths has one flow, the sum of those paths, and its marginal is the marginal at that sum. Quoting each path against the original reserves draws the full reserves for every path. A set of pool-disjoint paths has an exact slope merge, because each pool's flow is the flow of one path.
 
-Frank–Wolfe freezes those marginals, routes the basket along currently steepest paths, and line-searches the step from the current flow toward that route. The line search maximizes a concave function of one variable. On one pair the segment sort already takes the exact step.
+Frank–Wolfe freezes those marginal costs, loads the whole basket onto one steepest path, and line-searches the step from the current flow toward that path. The line search maximizes a concave function of one variable. Freezing experienced latency instead, and line-searching the Beckmann integral, is the user-equilibrium form of the same iteration. On one pair the segment sort already takes the exact step.
 
 ## Three assignments
 
@@ -68,11 +68,11 @@ Latency equilibrium puts flow on routes whose experienced latency `t` is equal a
 sum over links e of ∫ from 0 to x_e of t_e(s) ds
 ```
 
-(Beckmann, McGuire, and Winsten, 1956). The integral is the potential of that assignment. The total latency is `sum_e x_e t_e(x_e)`. Where the social cost of a link is `x t(x)`, the marginal the basket program uses is `t(x) + x t'(x)`.
+(Beckmann, McGuire, and Winsten, 1956). The integral is the potential of that assignment. The total latency is `sum_e x_e t_e(x_e)`. Where the social cost of a link is `x t(x)`, the marginal of that cost is `t(x) + x t'(x)`.
 
 Pigou's two links are a two-action conduit with total flow one. One link has latency `1`. The other has latency `x`. Latency equilibrium sends the whole flow down the second link, and the total latency is `1`. Marginal cost on that link is `2x`, so the system optimum splits the flow in half and the total latency is `3/4`.
 
-The price of anarchy of a latency class is the worst ratio of latency-equilibrium cost to system-optimum cost. For linear latencies the worst network is Pigou's two links and the ratio is `4/3` (Roughgarden). For latency `x^p` the ratio grows without a bound as `p` grows. The average input per unit of constant-product output is proportional to `1/(y − output)`, and a latency of the shape `(u − x)^{-1}` has an unbounded ratio. The basket program prices at the marginal social product, so its count is the system-optimum side of that ratio.
+The price of anarchy of a latency class is the worst ratio of latency-equilibrium cost to system-optimum cost, for nonnegative latencies that depend on an edge's own flow and have no hard capacity. For linear latencies the worst network is Pigou's two links and the ratio is `4/3` (Roughgarden). For latency `x^p` the ratio grows without a bound as `p` grows. The average input per unit of constant-product output is proportional to `1/(y − output)`, and a latency of the shape `(u − x)^{-1}` has an unbounded ratio. A quote that is flat past a finite capacity lies outside that hypothesis. The basket program prices at the marginal social product. The ratio is the distance of a latency equilibrium from that program, on latencies the hypothesis covers.
 
 ## Link flow
 

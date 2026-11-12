@@ -20,8 +20,9 @@ these before adding a definition, a proof, or a witness.
 - **Numerical witnesses → `cas/NN_<topic>.gp`.** One concern per file,
   numbered. Gate them with the harness `tooling/cas-gate.sh`.
 - **Rocq checks → `tests/<domain>/`.** Logical path `DeFiProofsTests`.
-  The library does not import this theory. A golden equality of a
-  definition lives here. `cp_num_at_20_1_5` in
+  The library does not import this theory. Each computational
+  definition has a concrete check in the matching file, one for each
+  branch of that definition. `cp_num_at_20_1_5` in
   `tests/curve/ConstantProduct.v` is that shape. Step lemmas stay in
   `rocq/`.
 - Work lives in `rocq/`, `cas/`, and `tests/`. Harness skills stay in

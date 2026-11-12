@@ -4,3 +4,16 @@
 -arg -native-compiler -arg no
 
 curve/ConstantProduct.v
+curve/WeightedPool.v
+curve/StableSwap.v
+curve/CubicStable.v
+curve/Concentrated.v
+route/MultiHop.v
+route/Leontief.v
+route/Ledger.v
+route/Basket.v
+route/Routing.v
+search/Conduit.v
+fit/Hyperbola.v
+fit/Piecewise.v
+fit/Merge.v

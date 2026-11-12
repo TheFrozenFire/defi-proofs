@@ -1,0 +1,6 @@
+-R . DeFiProofsTests
+-R ../rocq DeFiProofs
+-R ../../rocq-proofs RocqProofs
+-arg -native-compiler -arg no
+
+curve/ConstantProduct.v

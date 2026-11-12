@@ -19,16 +19,23 @@ these before adding a definition, a proof, or a witness.
   re-derive it. Write the proof against the formula modeled here.
 - **Numerical witnesses → `cas/NN_<topic>.gp`.** One concern per file,
   numbered. Gate them with the harness `tooling/cas-gate.sh`.
-- Work lives in `rocq/` and `cas/`. Harness skills stay in
+- **Rocq checks → `tests/<domain>/`.** Logical path `DeFiProofsTests`.
+  The library does not import this theory. A golden equality of a
+  definition lives here. `cp_num_at_20_1_5` in
+  `tests/curve/ConstantProduct.v` is that shape. Step lemmas stay in
+  `rocq/`.
+- Work lives in `rocq/`, `cas/`, and `tests/`. Harness skills stay in
   `../formal-verification/.agents/skills/` (`orient`, `domain-model`,
   `rocq-sim`, `rocq-mcp`, `cas-witness`, `lamport-write`,
-  `lamport-audit`, `print-assumptions`, `coverage-toc`,
+  `lamport-audit`, `testing`, `testing-rocq`, `testing-cas`,
+  `print-assumptions`, `coverage-toc`,
   `adversarial-review`) and are used from there. Place a new
   definition with `domain-model` before proving it. `curve`,
   `route`, `search`, and `fit` are those domains. Write the proof
   with `lamport-write`: a non-obvious step is a lemma, and the
   theorem cites it. `nleg_tight_leg` in `rocq/route/Leontief.v` is
-  that shape.
+  that shape. A concrete check of a definition goes in `tests/`
+  (`testing-rocq`).
 
 The harness exemplar is `corpus/defi-pool-math`. This repo proves the
 pool theory as exact rational arithmetic, cleared to polynomial
@@ -99,7 +106,8 @@ sandbox is `/home/jmart/git/TheFrozenFire`.
   Cancellation lemmas live in `RocqProofs.ZCancel`.
 - **PARI/GP** (`gp`). `gp -q` exits 0 even on `error()`. Witnesses go
   through the harness `tooling/cas-gate.sh`.
-- `bash run-check.sh` runs CAS, then Rocq. A missing tool skips.
+- `bash run-check.sh` runs CAS, then the Rocq library, then `tests/`.
+  A missing tool skips.
   `lamport-gate` skips when no `STATUS.yaml` exists. Do not add one.
 
 ## Rocq style (matches `rocq-proofs/PROOF_STYLE.md`)

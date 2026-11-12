@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Top-level cross-confirmation gate.
 # TWO tracks that fail differently: CAS (PARI/GP) and Rocq.
+# tests/ compiles the Rocq golden checks after the library.
 # Certora, Halmos, and rocq-of-solidity are skipped: this repo has no bytecode.
 # Each track skips cleanly when its tool is absent. A present tool that fails exits non-zero.
 set -uo pipefail
@@ -12,6 +13,9 @@ bash cas/run-check.sh || fail=1
 echo
 echo "===================== Rocq =============================="
 bash rocq/run-check.sh || fail=1
+echo
+echo "===================== Rocq tests ========================"
+bash tests/run-check.sh || fail=1
 echo
 echo "===================== Coverage (generated map) =========="
 CHECK=1 bash rocq/gen-coverage.sh || fail=1

@@ -24,7 +24,7 @@ The tangent of a constant-product quote at zero sits above the curve (`cp_spot_u
 
 The backward quote on one piece is the unique input that meets the target (`inverse_unique_on_piece`). Swapping the axes turns falling output slopes into rising input slopes (`swap_slopes_rise`).
 
-A two-hop path can pay more than the direct pool at the same input (`multileg_beats_direct` in `rocq/search/Ranking.v`).
+A two-hop path can pay more than the direct pool at the same input (`multileg_beats_direct` in `rocq/search/Ranking.v`). A hub label stores the directed quote from a token to one hub. The choice among the direct quote, a shared hub, and a hub-to-hub shortcut is the maximum of the cleared cross keys (`rocq/route/Hub.v`, [hub.md](hub.md)).
 
 Two tenders quoted separately from the original reserves of one constant-product pool pay at least the quote of their sum (`separate_quotes_exceed_net` in `rocq/route/Ledger.v`). The pool's trade is that sum.
 

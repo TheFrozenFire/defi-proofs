@@ -257,6 +257,29 @@ in the Rocq tree.  Do not edit by hand.
 | Theorem | `fixed_cost_comparison` | 224 |
 | Theorem | `uneven_split_lowers_the_count` | 231 |
 
+## `route/Hub.v`
+
+- L10: Hub Labels
+  - L35: The nested quote
+  - L119: Indexed choice
+  - L175: Witnesses
+
+| Kind | Name | Line |
+|---|---|---:|
+| Theorem | `two_hub_zero` | 37 |
+| Theorem | `two_hub_den_pos` | 45 |
+| Theorem | `two_hub_monotone` | 63 |
+| Theorem | `two_hub_strict_monotone` | 91 |
+| Theorem | `label_choice_admits_both` | 128 |
+| Theorem | `label_choice_order` | 136 |
+| Theorem | `added_label_cannot_lower` | 140 |
+| Theorem | `label_choice_is_one_candidate` | 146 |
+| Theorem | `larger_cross_wins` | 167 |
+| Theorem | `direction_quotes_differ` | 180 |
+| Theorem | `hub_winner_depends_on_size` | 188 |
+| Theorem | `hub_order_differs` | 198 |
+| Theorem | `hub_index_misses_outside_bridge` | 209 |
+
 ## `route/Impact.v`
 
 - L9: Impact Ceiling
@@ -317,11 +340,16 @@ in the Rocq tree.  Do not edit by hand.
 ## `route/MultiHop.v`
 
 - L9: Multi-Hop
+  - L88: Monotone quote
 
 | Kind | Name | Line |
 |---|---|---:|
-| Theorem | `compose_subadditive` | 15 |
-| Theorem | `two_hop_subadditive` | 41 |
+| Theorem | `compose_subadditive` | 17 |
+| Theorem | `two_hop_subadditive` | 43 |
+| Theorem | `hop_zero_input` | 90 |
+| Theorem | `hop_den_pos` | 96 |
+| Theorem | `hop_monotone` | 119 |
+| Theorem | `hop_strict_monotone` | 140 |
 
 ## `route/Routing.v`
 
@@ -400,4 +428,4 @@ in the Rocq tree.  Do not edit by hand.
 | Theorem | `candidate_order_irrelevant` | 52 |
 | Theorem | `dropping_a_better_candidate_loses` | 58 |
 
-_208 theorems/lemmas/corollaries/examples across 21 files._
+_225 theorems/lemmas/corollaries/examples across 22 files._

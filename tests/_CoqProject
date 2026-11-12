@@ -13,6 +13,7 @@ route/Leontief.v
 route/Ledger.v
 route/Basket.v
 route/Routing.v
+route/Hub.v
 search/Conduit.v
 fit/Hyperbola.v
 fit/Piecewise.v

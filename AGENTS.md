@@ -12,7 +12,7 @@ these before adding a definition, a proof, or a witness.
   growing an unrelated one.
 - **DeFi-specific model + proofs → `rocq/<domain>/`.** Logical path
   `DeFiProofs.<domain>`. Domains are `curve` (one pool, including
-  its backward quote), `route` (price impact, hops, and the mint),
+  its backward quote), `route` (price impact, hops, hub labels, and the mint),
   `search` (backward bisection,
   conduits, and candidate ranking), and `fit` (increasing concave
   quotes and their slope-merge). Instantiate the library. Do not
@@ -48,7 +48,7 @@ in `cas/select_fit.py`. The claim index is `docs/crosswalk.md`.
 The fitter is `docs/fit.md`. Directions outside the bar are
 `docs/fit-error.md`. The pair conduit is `docs/conduit.md`.
 The basket program is `docs/routing.md`. The shared ledger is
-`docs/depletion.md`.
+`docs/depletion.md`. Hub labels are `docs/hub.md`.
 
 ## Core disciplines
 

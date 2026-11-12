@@ -15,6 +15,7 @@ route/Leontief.v
 route/Ledger.v
 route/Basket.v
 route/Routing.v
+route/Hub.v
 search/Bisect.v
 search/Conduit.v
 search/Ranking.v

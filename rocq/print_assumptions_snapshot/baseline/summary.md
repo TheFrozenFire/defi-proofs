@@ -1,8 +1,8 @@
 # Print Assumptions snapshot — DeFiProofs
 
-**Headline:** all 208 named results are **Closed under the global context** — **0 load-bearing axioms** across the whole corpus.
+**Headline:** all 225 named results are **Closed under the global context** — **0 load-bearing axioms** across the whole corpus.
 
-Captured for 208 results across 21 files.
+Captured for 225 results across 22 files.
 
 Counts:
 
@@ -107,6 +107,24 @@ Counts:
 | `cubic_quad_nonneg` | 27 | 0 | 0 | OK |
 | `cubic_inv_increasing_a` | 47 | 0 | 0 | OK |
 | `cubic_preserving_shrinks` | 71 | 0 | 0 | OK |
+
+## Hub.v
+
+| Theorem | Line | total | load-bearing | status |
+|---|---:|---:|---:|---|
+| `two_hub_zero` | 37 | 0 | 0 | OK |
+| `two_hub_den_pos` | 45 | 0 | 0 | OK |
+| `two_hub_monotone` | 63 | 0 | 0 | OK |
+| `two_hub_strict_monotone` | 91 | 0 | 0 | OK |
+| `label_choice_admits_both` | 128 | 0 | 0 | OK |
+| `label_choice_order` | 136 | 0 | 0 | OK |
+| `added_label_cannot_lower` | 140 | 0 | 0 | OK |
+| `label_choice_is_one_candidate` | 146 | 0 | 0 | OK |
+| `larger_cross_wins` | 167 | 0 | 0 | OK |
+| `direction_quotes_differ` | 180 | 0 | 0 | OK |
+| `hub_winner_depends_on_size` | 188 | 0 | 0 | OK |
+| `hub_order_differs` | 198 | 0 | 0 | OK |
+| `hub_index_misses_outside_bridge` | 209 | 0 | 0 | OK |
 
 ## Hyperbola.v
 
@@ -230,8 +248,12 @@ Counts:
 
 | Theorem | Line | total | load-bearing | status |
 |---|---:|---:|---:|---|
-| `compose_subadditive` | 15 | 0 | 0 | OK |
-| `two_hop_subadditive` | 41 | 0 | 0 | OK |
+| `compose_subadditive` | 17 | 0 | 0 | OK |
+| `two_hop_subadditive` | 43 | 0 | 0 | OK |
+| `hop_zero_input` | 90 | 0 | 0 | OK |
+| `hop_den_pos` | 96 | 0 | 0 | OK |
+| `hop_monotone` | 119 | 0 | 0 | OK |
+| `hop_strict_monotone` | 140 | 0 | 0 | OK |
 
 ## MultiTick.v
 
